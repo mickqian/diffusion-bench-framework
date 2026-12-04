@@ -13,6 +13,10 @@
 # Results: $DBF_LOG_DIR/run_<tag>_<arm>_<case>.json, one `ARM ...` line per run. The same layout variables
 # as scripts/devbox_run_cases.sh apply (DBF_REPO_DIR, DBF_LOG_DIR, DBF_VENV_ROOT, DBF_HF_HOME,
 # DBF_HF_TOKEN_FILE, DBF_SGLANG_PYTHONPATH), defaulting to the round's state dir.
+# Version arms: DBF_SGLANG_VENV=<venv> serves a pip-installed sglang instead of the source tree;
+# DBF_VENV_ROOT=<root> runs a competitor from <root>/<framework> (e.g. a second vLLM-Omni version installed by
+# install_comparison_frameworks.sh under that SGLANG_DIFFUSION_FRAMEWORK_VENV_ROOT). The result records the
+# version of the venv that served.
 set -u
 
 STATE="${DBF_STATE_DIR:?DBF_STATE_DIR, e.g. /workspace/r1116}"
@@ -79,7 +83,11 @@ try:
 except (OSError, ValueError) as exc:
     print(f"no-result({exc.__class__.__name__})"); sys.exit()
 parts = []
-sha = ((d.get("sglang_runtime") or {}).get("git_commit") or "")[:10]
+rt = d.get("sglang_runtime") or {}
+sha = (rt.get("git_commit") or "")[:10] or (f"pip-{rt['package_version']}" if rt.get("install") == "pip" else "")
+if sys.argv[2] != "sglang":
+    pkg = (((d.get("framework_runtime") or {}).get(sys.argv[2]) or {}).get("packages") or {}).get(sys.argv[2]) or {}
+    sha = f"{sys.argv[2]}-{pkg.get('Version')}"
 for r in d.get("results", []):
     if r.get("framework") == sys.argv[2]:
         m, fm = r.get("metrics") or {}, r.get("framework_metadata") or {}

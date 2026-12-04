@@ -85,7 +85,8 @@ def forwards(case, fw):
 
 OFFICIAL = 49  # the official 50-point grid
 KNOWN_EXTRA = {"comfyui": 1}  # counts evaluations and is sent 50; see the docstring
-for cid in ("minimax_h3_t2va_5s", "minimax_h3_ref2va_5s", "minimax_h3_t2va_5s_4gpu"):
+VGX_V2 = tuple(f"minimax_h3_vgx_v2_{n}gpu" for n in (1, 2, 4, 8))  # VideoGenX v2: 49 updates, 50 sigma points
+for cid in ("minimax_h3_t2va_5s", "minimax_h3_ref2va_5s", "minimax_h3_t2va_5s_4gpu", *VGX_V2):
     case = cases[cid]
     check(f"{cid}: the case keeps the official 50-point count", case["num_inference_steps"] == 50)
     for fw in case["frameworks"]:

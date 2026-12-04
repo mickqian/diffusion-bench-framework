@@ -29,6 +29,9 @@
 #     unmerged fixes, committed on a local branch so the result records its sha)
 #     instead of the installed one; it goes first on PYTHONPATH for the harness and
 #     the servers it starts.
+#   DBF_SGLANG_VENV=<venv>   serve sglang from that venv's pip install (e.g. a release:
+#     pip install "sglang[diffusion]==1.0.0") instead; no source tree goes on PYTHONPATH,
+#     so DBF_SGLANG_PYTHONPATH is ignored, and the result records the venv's version.
 set -u
 
 TAG="${1:?tag}"; GPU_IDS="${2:?gpu ids, e.g. 0,1}"; readonly BASE_PORT="${3:?base port}"
@@ -45,7 +48,18 @@ TOKEN_FILE="${DBF_HF_TOKEN_FILE:-${STATE_DIR}/.hftoken}"
 # A variant config (e.g. an old competitor profile) A/Bs a command on the same box.
 CONFIG="${DBF_CONFIG:-configs/comparison_configs.json}"
 HARNESS_PYTHONPATH="${DBF_SGLANG_PYTHONPATH:+${DBF_SGLANG_PYTHONPATH}:}src"
-if [ -n "${DBF_SGLANG_PYTHONPATH:-}" ]; then
+unset DIFFUSION_BENCH_SGLANG_VENV
+if [ -n "${DBF_SGLANG_VENV:-}" ]; then
+    # The venv's own sglang, found without importing it and without any PYTHONPATH.
+    venv="$(realpath "$DBF_SGLANG_VENV" 2>/dev/null)"
+    resolved="$(env -u PYTHONPATH "$DBF_SGLANG_VENV/bin/python3" -c 'import importlib.util, os; print(os.path.realpath(importlib.util.find_spec("sglang").origin))' 2>/dev/null)"
+    if [ -z "$venv" ] || [ ! -x "$venv/bin/sglang" ] || [[ "$resolved" != "$venv"/* ]]; then
+        echo "DBF_SGLANG_VENV=$DBF_SGLANG_VENV does not provide sglang (imports ${resolved:-nothing})" >&2
+        exit 2
+    fi
+    HARNESS_PYTHONPATH=src
+    export DIFFUSION_BENCH_SGLANG_VENV="$venv"
+elif [ -n "${DBF_SGLANG_PYTHONPATH:-}" ]; then
     # A missing tree does not fail the import: Python falls back to the installed
     # sglang, and every result records that sha instead (2026-10-11).
     tree="$(realpath "$DBF_SGLANG_PYTHONPATH" 2>/dev/null)"
@@ -135,7 +149,7 @@ wait_gpus_free() {
 }
 
 echo "=== RUN $TAG START $(date -u) cases=[${CASES[*]}] modes=[$MODES] gpus=$GPU_IDS ==="
-echo "=== repo=$REPO_DIR config=$CONFIG hw=$HW_PROFILE frameworks=$FRAMEWORKS venvs=$SGLANG_DIFFUSION_FRAMEWORK_VENV_ROOT hf=$HF_HOME sglang=${DBF_SGLANG_PYTHONPATH:-installed} ==="
+echo "=== repo=$REPO_DIR config=$CONFIG hw=$HW_PROFILE frameworks=$FRAMEWORKS venvs=$SGLANG_DIFFUSION_FRAMEWORK_VENV_ROOT hf=$HF_HOME sglang=${DIFFUSION_BENCH_SGLANG_VENV:-${DBF_SGLANG_PYTHONPATH:-installed}} ==="
 port="$BASE_PORT"
 for case_id in "${CASES[@]}"; do
     kill_own_gpus

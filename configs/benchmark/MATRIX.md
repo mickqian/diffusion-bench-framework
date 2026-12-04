@@ -22,3 +22,11 @@ A trailing `(h100: FAIL)` is a `status_by_hardware` override: the cell reads dif
 | minimax_h3_t2va_480p_1gpu | text-to-video | profile | no-cmd | no-cmd | n/a | profile | no-cmd |
 | minimax_h3_ref2va_5s | text-to-video | profile | profile | profile | profile | profile | profile |
 | minimax_h3_fasth3_v2_t2va_5s | text-to-video | profile | profile | n/a | n/a | no-cmd | profile |
+| minimax_h3_vgx_v2_1gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| minimax_h3_vgx_v2_2gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| minimax_h3_vgx_v2_4gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| minimax_h3_vgx_v2_8gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| wan22_vgx_v2_1gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| wan22_vgx_v2_2gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| wan22_vgx_v2_4gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
+| wan22_vgx_v2_8gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |

@@ -15,7 +15,7 @@ cp scripts/gpu_job_lock.sh "$TMP/repo/scripts/"
 : > "$TMP/state/sgl/python/sglang/__init__.py"
 cat > "$TMP/repo/scripts/devbox_run_cases.sh" <<'EOF'
 #!/usr/bin/env bash
-echo "STUB tag=$1 gpus=$2 port=$3 modes=[$4] case=$5 fw=${DBF_FRAMEWORKS:-} hw=${DBF_HARDWARE_PROFILE:-} sg=[${SGLANG_BENCH_SGLANG_PROFILE-unset}] vo=[${DIFFUSION_BENCH_VLLM_OMNI_PROFILE-unset}] gen=[${DIFFUSION_BENCH_FRAMEWORK_PROFILE-unset}] extra=[${EXTRA_FLAG:-}]"
+echo "STUB tag=$1 gpus=$2 port=$3 modes=[$4] case=$5 fw=${DBF_FRAMEWORKS:-} hw=${DBF_HARDWARE_PROFILE:-} sg=[${SGLANG_BENCH_SGLANG_PROFILE-unset}] vo=[${DIFFUSION_BENCH_VLLM_OMNI_PROFILE-unset}] gen=[${DIFFUSION_BENCH_FRAMEWORK_PROFILE-unset}] extra=[${EXTRA_FLAG:-}] sglvenv=[${DBF_SGLANG_VENV:-}] root=[${DBF_VENV_ROOT:-}]"
 EOF
 : > "$TMP/repo/scripts/probe_mp4_encode.py"
 for tool in nvidia-smi top free; do printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/$tool"; done
@@ -26,6 +26,8 @@ cat > "$TMP/plan.txt" <<'EOF'
 d1 sglang minimax_h3_t2va_5s throughput 0,1 dp2-throughput
 v1 vllm-omni minimax_h3_t2va_5s throughput 0,1 replica2-throughput EXTRA_FLAG=on
 a1 sglang minimax_h3_t2va_5s single_e2e+throughput 0,1 -
+r1 sglang minimax_h3_vgx_v2_2gpu single_e2e 0,1 vgx-b200-2gpu DBF_SGLANG_VENV=/v/sglang-1.0.0
+o1 vllm-omni minimax_h3_vgx_v2_2gpu single_e2e 0,1 vgx-b200-2gpu DBF_VENV_ROOT=/v/fw-venvs-omni032
 EOF
 
 out="$(PATH="$TMP/bin:$PATH" DBF_STATE_DIR="$TMP/state" DBF_REPO_DIR="$TMP/repo" DBF_LOG_DIR="$TMP/logs" \
@@ -44,6 +46,8 @@ expect() {  # <label> <fixed string the STUB line must contain>
 expect "sglang arm selects its profile by name" "tag=t_d1 gpus=0,1 port=61100 modes=[throughput] case=minimax_h3_t2va_5s fw=sglang hw=b300 sg=[dp2-throughput] vo=[unset] gen=[]"
 expect "vllm-omni arm selects its profile through its own variable, plus the arm's extra env" "tag=t_v1 gpus=0,1 port=61110 modes=[throughput] case=minimax_h3_t2va_5s fw=vllm-omni hw=b300 sg=[] vo=[replica2-throughput] gen=[] extra=[on]"
 expect "'-' leaves selection to the hardware class and '+' joins modes" "tag=t_a1 gpus=0,1 port=61120 modes=[single_e2e throughput] case=minimax_h3_t2va_5s fw=sglang hw=b300 sg=[] vo=[unset] gen=[]"
+expect "a release arm names its sglang venv; the others keep the round's venv root" "fw=sglang hw=b300 sg=[vgx-b200-2gpu] vo=[unset] gen=[] extra=[] sglvenv=[/v/sglang-1.0.0] root=[$TMP/state/fw-venvs]"
+expect "a competitor version arm names its own venv root" "fw=vllm-omni hw=b300 sg=[] vo=[vgx-b200-2gpu] gen=[] extra=[] sglvenv=[] root=[/v/fw-venvs-omni032]"
 stubs="$(grep -c '^STUB ' <<<"$out")"
-if [ "$stubs" -ne 3 ]; then echo "  FAIL expected 3 arms, ran $stubs"; fail=1; fi
+if [ "$stubs" -ne 5 ]; then echo "  FAIL expected 5 arms, ran $stubs"; fail=1; fi
 exit "$fail"

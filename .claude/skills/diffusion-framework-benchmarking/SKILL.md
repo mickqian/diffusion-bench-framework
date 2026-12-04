@@ -743,6 +743,19 @@ reproduced from its public sources, not from this repo's profiles (2026-11-22, M
   on MI355X: +5.1 / -3.6 / -3.7 / -7.7 %. Run that calibration pair before reading other arms.
   Per-cell min-max stayed under 1 % and two near-identical trees 7 h apart differed by at most
   0.5 %, so 8-10 requests give the same median as 20 on the long 1- and 2-GPU cells.
+- **VGX v2 (PR #5309) runs through the harness itself** (2026-12-04): `minimax_h3_vgx_v2_{1,2,4,8}gpu`
+  and `wan22_vgx_v2_{1,2,4,8}gpu` carry the spec's warmup and 20 (prompt, seed) pairs as `prompt_set`
+  (`scripts/gen_vgx_v2_cases.py` writes them from the YAMLs and checks VGX's `plan_sha256`), and
+  `vgx-<hw>-<n>gpu` profiles hold the recipes with `--revision` pinned (H3's `main` has moved past the
+  spec's 42ed227e). Only for these cases does sglang read `/content` inside the timed window; every
+  other sglang video cell stops its clock at `completed`. vLLM-Omni uses `/v1/videos/sync`, timed to
+  the last byte, without VGX's 0.1 s poll quantum. VGX's own serial `latency_seconds` also includes its
+  media validation (`runner.py`, `validate_media` before `finally`); `submit_to_media_seconds` is the
+  last-byte figure to compare with. Its vLLM-Omni codec options drop Omni's default `threads: 0`.
+- **Version arms in a plan:** `DBF_SGLANG_VENV=<venv>` serves a pip-installed sglang (no tree on
+  PYTHONPATH; the row records `sglang_runtime.install: pip` and the venv's version) and
+  `DBF_VENV_ROOT=<root>` a second competitor install. A 1-GPU VGX cell sends 21 long requests: raise
+  that arm's `DBF_CASE_TIMEOUT`, and check one Wan request fits the harness's 1200 s `REQUEST_TIMEOUT`.
 
 ## Failure Classification
 

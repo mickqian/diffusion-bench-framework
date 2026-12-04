@@ -229,6 +229,8 @@ source_shape = {url: Image.open(io.BytesIO(data)) for url, data in urls.items()}
 received: list[dict] = []
 current = {"workspace": None}  # the ComfyUI input directory of the cell being driven
 # LightX2V writes its MP4 where the request says, and the harness checks its tracks.
+# What sglang's job status and vLLM-Omni's sync reply report as the server's own time.
+SERVER_S = 1.25
 FAKE_MP4 = b"\x00\x00\x00\x10ftypisom" + b"".join(b"hdlr" + bytes(8) + kind for kind in (b"vide", b"soun"))
 mp4_written: list[str] = []
 
@@ -303,8 +305,22 @@ def fake_post(url, **kwargs):
     if url.endswith("/v1/chat/completions"):
         return FakeResponse({"choices": [{}]})
     if url.endswith("/v1/videos/sync"):
-        return FakeResponse(content=MP4_WITH_AUDIO)
+        reply = FakeResponse(content=MP4_WITH_AUDIO)
+        reply.headers = {"X-Inference-Time-S": f"{SERVER_S:.3f}"}
+        return reply
     return FakeResponse({"data": [{"b64_json": "x"}]})
+
+
+# sglang's MP4 download, which only a prompt-set request makes; it takes CONTENT_S on the fake clock.
+content_fetches: list[str] = []
+CONTENT_S = 7.0
+clock = [1000.0]
+
+
+def fake_get_drained(url, **kwargs):
+    content_fetches.append(url)
+    clock[0] += CONTENT_S
+    return FakeResponse(content=MP4_WITH_AUDIO)
 
 
 def fake_run_prompt(base_url, graph, *, timeout_s, fetch_outputs):
@@ -339,10 +355,12 @@ def fake_subprocess_run(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 0, stdout="")
 
 
-saved = (rc._post_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv)
+saved = (rc._post_drained, rc._get_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv)
 rc._post_drained = fake_post
+rc._get_drained = fake_get_drained
 rc._poll_get = lambda url, deadline, timeout=30: FakeResponse(
-    {"status": "completed", "task_status": "COMPLETED", "save_result_path": mp4_written[-1] if mp4_written else None}
+    {"status": "completed", "task_status": "COMPLETED", "save_result_path": mp4_written[-1] if mp4_written else None,
+     "inference_time_s": SERVER_S}
 )
 rc._read_perf_dump = lambda path, timeout=10.0: 0.5
 cc.run_prompt = fake_run_prompt
@@ -415,11 +433,22 @@ with tempfile.TemporaryDirectory() as tmp:
                     if count:
                         covered.setdefault(fw, set()).add(name)
                 conditioned = c.get("reference_image") or "__TEST_IMAGE_URL__" in json.dumps(c.get("framework_request_extra") or {})
+                prompt_set = c.get("prompt_set")
+                if prompt_set:
+                    # the set's warmup, then each entry once with its own prompt and seed, untagged
+                    entries = [prompt_set["warmup"], *prompt_set["cases"]]
+                    seeds_ok = (
+                        (sent["warmup"], sent["single_e2e"]) == (1, len(prompt_set["cases"]))
+                        and [(r["prompt"], r["seed"]) for r in received[: len(entries)]]
+                        == [(e["prompt"], str(e["seed"])) for e in entries]
+                    )
+                else:
+                    seeds_ok = len({r["seed"] for r in received}) == 1
                 ok = (
                     not errors
                     and all(isinstance(p, str) for p in prompts)
                     and len(set(prompts)) == len(prompts)
-                    and len({r["seed"] for r in received}) == 1
+                    and seeds_ok
                     and (not conditioned or (None not in images and len(set(images)) == len(images)))
                 )
                 shapes = ""
@@ -434,7 +463,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     ok = got == {(source.size, source.mode)}
                     shapes = f", images {sorted(got)}"
                 check(
-                    f"{where}: {len(received)} requests, every prompt{' and image' if conditioned else ''} its own, one seed",
+                    f"{where}: {len(received)} requests, every prompt{' and image' if conditioned else ''} its own, "
+                    + ("the set's warmup then its entries in order" if prompt_set else "one seed"),
                     ok,
                     f"{sent}{shapes}" + (f", errors {[r['error'] for r in errors]}" if errors else ""),
                 )
@@ -451,8 +481,62 @@ with tempfile.TemporaryDirectory() as tmp:
                 else:
                     blank = all(n is None or not str(n).strip() for n in negatives)
                     check(f"{where}: no request invents a negative prompt", blank, "" if blank else f"{negatives[:2]}")
+
+        # --- a prompt set end to end, on a fake clock: only sglang's /content read advances it ---
+        saved_time = time.time
+        time.time = lambda: clock[0]
+        try:
+            by_id = {case["id"]: case for case in cfg["cases"]}
+            for cid, fw in (("minimax_h3_vgx_v2_4gpu", "sglang"), ("minimax_h3_vgx_v2_4gpu", "vllm-omni"),
+                            ("minimax_h3_t2va_5s_4gpu", "sglang"), ("minimax_h3_t2va_5s_4gpu", "vllm-omni")):
+                c = by_id[cid]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    fw_cfg = rc._resolve_framework_config(fw, c["frameworks"][fw], None, {"hardware_profile_override": "h200"})
+                server_case = rc._case_for_framework(c, fw_cfg)
+                bench = rc._merge_nested(rc._benchmark_config(cfg, server_case), fw_cfg.get("benchmark", {}))
+                received.clear()
+                content_fetches.clear()
+                inputs = itertools.count()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    warm, _ = rc._run_warmups("http://fake", server_case, fw, cfg, bench, inputs)
+                    result = rc.run_single_request("http://fake", server_case, fw, log_dir, cfg, bench, inputs=inputs)
+                metrics = result["metrics"]
+                where = f"{cid}/{fw}"
+                if "prompt_set" not in c:
+                    # unchanged: tagged inputs, the clock stops at `completed`, no per-request server time
+                    check(f"{where}: no prompt set -> tagged requests, no /content read, no prompt_set metrics",
+                          all("(take " in r["prompt"] for r in received) and not content_fetches
+                          and "prompt_set" not in metrics, f"{content_fetches[:1]}")
+                    check(f"{where}: no prompt set -> server time only from sglang's instrumented request",
+                          metrics.get("server_latency_s") == (0.5 if fw == "sglang" else None), f"{metrics.get('server_latency_s')}")
+                    continue
+                ps = c["prompt_set"]
+                check(f"{where}: exactly one warmup, on the set's warmup entry",
+                      len(warm) == 1 and (received[0]["prompt"], received[0]["seed"])
+                      == (ps["warmup"]["prompt"], str(ps["warmup"]["seed"])))
+                check(f"{where}: then one request per entry, in order, with that entry's prompt and seed",
+                      [(r["prompt"], r["seed"]) for r in received[1:]] == [(e["prompt"], str(e["seed"])) for e in ps["cases"]])
+                check(f"{where}: no take tag, and the input counter is untouched",
+                      not any("(take " in r["prompt"] for r in received) and next(inputs) == 0)
+                block = metrics["prompt_set"]
+                check(f"{where}: a row per entry with its id, seed and the server's own time",
+                      [(r["id"], r["seed"], r["server_latency_s"]) for r in block["requests"]]
+                      == [(e["id"], e["seed"], SERVER_S) for e in ps["cases"]], f"{block['requests'][:1]}")
+                check(f"{where}: latency_s is the set's p50; the summary counts the set",
+                      result["latency_s"] == block["summary"]["p50_s"] and block["summary"]["count"] == len(ps["cases"])
+                      and set(block["summary"]) == {"count", "p50_s", "mean_s", "p90_s", "min_s", "max_s"},
+                      f"{block['summary']}")
+                check(f"{where}: provenance travels with the result", block["provenance"] == ps["provenance"])
+                check(f"{where}: no diagnostic request after the set", metrics["measured_repeats"] == len(received) - 1)
+                if fw == "sglang":
+                    check(f"{where}: every request reads its MP4 from /content before the clock stops",
+                          content_fetches == ["http://fake/v1/videos/job/content"] * len(received)
+                          and all(r["client_latency_s"] == CONTENT_S for r in block["requests"]),
+                          f"{len(content_fetches)} reads, {block['requests'][0]['client_latency_s']}s")
+        finally:
+            time.time = saved_time
     finally:
-        rc._post_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv = saved
+        rc._post_drained, rc._get_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv = saved
         for path in rc._cached_ref_image_paths.values():  # the harness's variant files, in the system temp dir
             os.remove(path)
         for path in set(mp4_written):

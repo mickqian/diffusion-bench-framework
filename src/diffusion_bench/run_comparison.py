@@ -147,6 +147,13 @@ def _poll_get(url: str, deadline: float, timeout: int = 30):
 HTTP_READ_CHUNK = 1 << 18  # 256 KiB
 
 
+def _drain(resp):
+    # What Response.content would do, minus the 10 KiB read size.
+    resp._content = b"".join(resp.iter_content(HTTP_READ_CHUNK))
+    resp._content_consumed = True
+    return resp
+
+
 def _post_drained(url: str, **kwargs):
     """POST and read the whole body in large reads.
 
@@ -154,11 +161,12 @@ def _post_drained(url: str, **kwargs):
     the body already materialised, so the caller's timing stops when the last
     byte arrives, as it would with curl.
     """
-    resp = requests.post(url, stream=True, **kwargs)
-    # What Response.content would do, minus the 10 KiB read size.
-    resp._content = b"".join(resp.iter_content(HTTP_READ_CHUNK))
-    resp._content_consumed = True
-    return resp
+    return _drain(requests.post(url, stream=True, **kwargs))
+
+
+def _get_drained(url: str, **kwargs):
+    """GET with the body read as `_post_drained` reads it."""
+    return _drain(requests.get(url, stream=True, **kwargs))
 
 GPU_CLEAR_WAIT = 15  # seconds between framework runs
 LIGHTX2V_SYNC_POLL_S = 0.02
@@ -197,6 +205,8 @@ DISABLE_TORCH_COMPILE_ENV = "DIFFUSION_BENCH_DISABLE_TORCH_COMPILE"
 # Directory that keeps every MP4 a framework answers as bytes (vLLM-Omni, FastVideo), written
 # after the clock stops, so an encode audit can read x264's options from the stream.
 KEEP_VIDEO_DIR_ENV = "DIFFUSION_BENCH_KEEP_VIDEO_DIR"
+# A venv whose pip-installed sglang serves instead of the harness's own, with no source tree on PYTHONPATH.
+SGLANG_VENV_ENV = "DIFFUSION_BENCH_SGLANG_VENV"
 VLLM_DISABLE_TORCH_COMPILE_ARGS = [
     "--enforce-eager",
     "--compilation-config",
@@ -301,11 +311,17 @@ def _lightx2v_torch_compile_config() -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _sglang_venv() -> Path | None:
+    value = os.environ.get(SGLANG_VENV_ENV, "").strip()
+    return Path(value) if value else None
+
+
 def _build_sglang_cmd(case: dict, fw_cfg: dict, port: int) -> list[str]:
     model_path = _server_model_path(case, fw_cfg)
     num_gpus = fw_cfg.get("num_gpus", case["num_gpus"])
+    venv = _sglang_venv()
     cmd = [
-        "sglang",
+        str(venv / "bin" / "sglang") if venv else "sglang",
         "serve",
         "--model-path",
         model_path,
@@ -1333,6 +1349,20 @@ def _request_case(case: dict, index: int) -> dict:
     return {**case, **_tagged_negatives(case, index), "prompt": _input_tag(case["prompt"], index), "input_variant": index}
 
 
+# A case field holding a fixed workload (InferenceX VideoGenX's): one warmup entry, then
+# one measured request per entry, each {id, prompt, seed}, plus where the set came from.
+PROMPT_SET_FIELD = "prompt_set"
+
+
+def _prompt_set_request(case: dict, entry: dict) -> dict:
+    """`case` as the request for one prompt-set entry: that entry's prompt and seed, untagged.
+
+    The set's prompts are distinct already, and its servers run with their
+    conditioning caches off (the profiles' flags), as VideoGenX runs them.
+    """
+    return {**case, "prompt": entry["prompt"], "seed": entry["seed"]}
+
+
 def _mark_reference(image, variant: int):
     """A copy of `image` carrying `variant` as grey squares at its centre, one per tag digit.
 
@@ -1570,6 +1600,33 @@ def _stage_breakdown(dump: dict, client_s: float, poll_interval_s: float | None)
     return breakdown
 
 
+def _require_video_track(data: bytes, source: str) -> None:
+    """Fail a reply that is not an MP4 with a video track: its clock timed no video."""
+    try:
+        tracks = fastvideo_client.mp4_handler_types(data)
+    except (ValueError, struct.error):
+        tracks = set()
+    if "vide" not in tracks:
+        raise RuntimeError(
+            f"{source} answered {len(data)} bytes "
+            f"without an MP4 video track (tracks: {sorted(tracks) or 'none'})"
+        )
+
+
+def _prompt_set_video_reply(base_url: str, job_id: str, status: dict, case: dict) -> float | None:
+    """For a prompt-set request, read the finished MP4 before the clock stops; return the job's own time.
+
+    VideoGenX times submit to the last byte of /content. Other cases stop at the
+    `completed` status, as they always have, and get None.
+    """
+    if PROMPT_SET_FIELD not in case:
+        return None
+    resp = _get_drained(f"{base_url}/v1/videos/{job_id}/content", timeout=REQUEST_TIMEOUT)
+    _raise_for_status(resp)
+    _require_video_track(resp.content, "sglang /v1/videos/<id>/content")
+    return status.get("inference_time_s")
+
+
 def send_image_request_sglang(
     base_url: str, case: dict, config: dict | None = None, perf_dump_path: str | None = None
 ) -> LatencyBreakdown:
@@ -1639,8 +1696,12 @@ def send_video_request_sglang(
         if time.time() - start > REQUEST_TIMEOUT:
             raise TimeoutError(f"Video generation timed out after {REQUEST_TIMEOUT}s")
 
+    server_s = _prompt_set_video_reply(base_url, job_id, poll_data, case)
     client_latency = time.time() - start
 
+    if server_s is not None:
+        print(f"  Video generated in {client_latency:.2f}s (server-side {server_s:.2f}s)")
+        return LatencyBreakdown(client_s=client_latency, server_s=server_s)
     if perf_dump_path:
         server_latency = _read_perf_dump(perf_dump_path)
         if server_latency is not None:
@@ -1708,6 +1769,7 @@ def send_image_conditioned_request_sglang(
     )
 
     # For video endpoints, need to poll
+    server_s = None
     if task in ("image-to-video", "text-image-to-video"):
         _raise_for_status(resp)
         job = resp.json()
@@ -1727,11 +1789,15 @@ def send_image_conditioned_request_sglang(
                 raise RuntimeError(f"Video generation failed: {poll_data}")
             if time.time() - start > REQUEST_TIMEOUT:
                 raise TimeoutError(f"Timed out after {REQUEST_TIMEOUT}s")
+        server_s = _prompt_set_video_reply(base_url, job_id, poll_data, case)
     else:
         _raise_for_status(resp)
 
     client_latency = time.time() - start
 
+    if server_s is not None:
+        print(f"  Generated in {client_latency:.2f}s (sglang, image-conditioned; server-side {server_s:.2f}s)")
+        return LatencyBreakdown(client_s=client_latency, server_s=server_s)
     if perf_dump_path:
         server_latency = _read_perf_dump(perf_dump_path)
         if server_latency is not None:
@@ -1749,7 +1815,7 @@ def send_image_conditioned_request_sglang(
 # ---------------------------------------------------------------------------
 
 
-def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> float:
+def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> LatencyBreakdown:
     """Send request via vLLM-Omni's OpenAI-compatible diffusion endpoints."""
     task = case["task"]
     if task in ("text-to-video", "image-to-video", "text-image-to-video"):
@@ -1804,18 +1870,14 @@ def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> float:
         )
         _raise_for_status(resp)
         latency = time.time() - start
-        try:
-            tracks = fastvideo_client.mp4_handler_types(resp.content)
-        except (ValueError, struct.error):
-            tracks = set()
-        if "vide" not in tracks:
-            raise RuntimeError(
-                f"vLLM-Omni /v1/videos/sync answered {len(resp.content)} bytes "
-                f"without an MP4 video track (tracks: {sorted(tracks) or 'none'})"
-            )
+        _require_video_track(resp.content, "vLLM-Omni /v1/videos/sync")
         _keep_video_reply("vllm-omni", case, resp.content)
         print(f"  Generated in {latency:.2f}s (vllm-omni)")
-        return latency
+        # the sync endpoint's own generation time, recorded per request of a prompt set
+        server_s = None
+        if PROMPT_SET_FIELD in case and "X-Inference-Time-S" in resp.headers:
+            server_s = float(resp.headers["X-Inference-Time-S"])
+        return LatencyBreakdown(client_s=latency, server_s=server_s)
 
     if task == "text-to-image":
         payload = _build_sglang_payload(case, config)
@@ -1828,7 +1890,7 @@ def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> float:
         )
         latency = time.time() - start
         _raise_for_status(resp)
-        return latency
+        return LatencyBreakdown(client_s=latency)
     if task in ("image-edit", "image-to-image"):
         files = {
             "image": ("ref.png", io.BytesIO(_get_ref_image_bytes(config, case)), "image/png")
@@ -1860,7 +1922,7 @@ def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> float:
         )
         latency = time.time() - start
         _raise_for_status(resp)
-        return latency
+        return LatencyBreakdown(client_s=latency)
 
     extra_body = {
         "height": case["height"],
@@ -1911,7 +1973,7 @@ def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> float:
     if not choices:
         raise RuntimeError(f"vLLM-Omni request returned no choices: {data}")
     print(f"  Generated in {latency:.2f}s (vllm-omni)")
-    return latency
+    return LatencyBreakdown(client_s=latency)
 
 
 # ---------------------------------------------------------------------------
@@ -2368,9 +2430,7 @@ def send_request(
 ) -> LatencyBreakdown:
     config = config or {}
     if framework == "vllm-omni":
-        return LatencyBreakdown(
-            client_s=send_request_vllm_omni(base_url, case, config)
-        )
+        return send_request_vllm_omni(base_url, case, config)
     elif framework == "lightx2v":
         return LatencyBreakdown(
             client_s=send_request_lightx2v(base_url, case, config)
@@ -2550,7 +2610,49 @@ def _installed_version(name: str) -> str | None:
         return None
 
 
+# Run by a venv's interpreter: where its sglang is and which versions are installed, without importing sglang.
+_VENV_PROBE = """
+import importlib.metadata as md, importlib.util, json, sys
+def version(name):
+    try:
+        return md.version(name)
+    except md.PackageNotFoundError:
+        return None
+print(json.dumps({
+    "module_path": importlib.util.find_spec("sglang").origin,
+    "direct_url": md.distribution("sglang").read_text("direct_url.json"),
+    "versions": {name: version(name) for name in sys.argv[1:]},
+}))
+"""
+
+
+def _collect_sglang_venv_metadata(venv: Path) -> dict:
+    """What a venv arm served: the venv's sglang release and libraries, not a git sha."""
+    ret = subprocess.run(
+        [str(venv / "bin" / "python3"), "-c", _VENV_PROBE, "sglang", "torch", *GPU_STACK],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=_sglang_env(dict(os.environ)),
+        check=True,
+    )
+    probe = json.loads(ret.stdout)
+    versions = probe["versions"]
+    return {
+        "install": "pip",
+        "venv_path": str(venv),
+        "package_version": versions.pop("sglang"),
+        "packages": {name: v for name, v in versions.items() if v is not None},
+        "module_path": str(Path(probe["module_path"]).resolve()),
+        # pip writes direct_url.json for a VCS, local or editable install, never for an index release
+        "direct_url": json.loads(probe["direct_url"]) if probe["direct_url"] else None,
+    }
+
+
 def _collect_sglang_runtime_metadata() -> dict:
+    venv = _sglang_venv()
+    if venv is not None:
+        return _collect_sglang_venv_metadata(venv)
     metadata = {}
     package_version = _installed_version("sglang")
     if package_version is not None:
@@ -2831,6 +2933,12 @@ def _run_warmups(
     Each warmup takes its own inputs too: one answered from the conditioning
     cache would converge on the cache instead of the measured work.
     """
+    prompt_set = case.get(PROMPT_SET_FIELD)
+    if prompt_set:
+        # exactly the set's own warmup, at the measured shape; its failure fails the cell, as in VideoGenX
+        print("  Sending the prompt set's warmup request...")
+        warmup = _prompt_set_request(case, prompt_set["warmup"])
+        return [send_request(base_url, warmup, framework, config).client_s], []
     warmup_cfg = bench_cfg.get("warmup", {})
     warmup_requests = int(warmup_cfg.get("num_requests", 0) or 0)
     warmup_steps = warmup_cfg.get("num_inference_steps")
@@ -2983,14 +3091,18 @@ def run_single_request(
     # uninstrumented arm still produced 2 outliers in 40 at +21% and +34%, and
     # vLLM-Omni shows the same on this box (0.690 among 0.485s warmups, 0.852
     # among 0.66s measurements). That jitter is environmental and hits everyone.
-    client_lats: list[float] = []
-    server_lats: list[float] = []
-    for i in range(1, repeats + 1):
+    prompt_set = case.get(PROMPT_SET_FIELD)
+    if prompt_set:
+        measured = [_prompt_set_request(case, entry) for entry in prompt_set["cases"]]
+    else:
+        measured = [_request_case(case, next(inputs)) for _ in range(repeats)]
+    repeats = len(measured)
+    samples: list[LatencyBreakdown] = []
+    for i, request in enumerate(measured, 1):
         print(f"  Sending measured single request ({i}/{repeats})...")
-        latency = send_request(base_url, _request_case(case, next(inputs)), framework, config)
-        client_lats.append(latency.client_s)
-        if latency.server_s is not None:
-            server_lats.append(latency.server_s)
+        samples.append(send_request(base_url, request, framework, config))
+    client_lats = [s.client_s for s in samples]
+    server_lats = [s.server_s for s in samples if s.server_s is not None]
 
     median_client = statistics.median(client_lats)
 
@@ -3003,7 +3115,9 @@ def run_single_request(
     perf_dump_note = None
     breakdown: dict = {}
     if framework == "sglang":
-        if median_client > PERF_DUMP_MAX_S:
+        if prompt_set:
+            perf_dump_note = "skipped: a prompt-set cell sends its set's requests and no other"
+        elif median_client > PERF_DUMP_MAX_S:
             perf_dump_note = (
                 f"skipped: one extra {median_client:.0f}s request is too much to "
                 f"spend on an annotation (limit {PERF_DUMP_MAX_S:.0f}s)"
@@ -3058,7 +3172,9 @@ def run_single_request(
         # of "client overhead"; the two numbers are different requests, not a
         # decomposition of one.
         metrics["server_latency_source"] = (
-            "separate instrumented request, not one of the measured repeats"
+            "the server's own time for each measured request"
+            if prompt_set
+            else "separate instrumented request, not one of the measured repeats"
         )
     elif perf_dump_note:
         metrics["server_latency_note"] = perf_dump_note
@@ -3086,8 +3202,39 @@ def run_single_request(
     # the value.
     if repeats >= 3 and min(client_lats) > 0 and max(client_lats) / min(client_lats) >= 3.0:
         metrics["latency_unstable"] = True
+    if prompt_set:
+        metrics[PROMPT_SET_FIELD] = _prompt_set_metrics(prompt_set, samples)
     result["metrics"] = metrics
     return result
+
+
+def _prompt_set_metrics(prompt_set: dict, samples: list[LatencyBreakdown]) -> dict:
+    """One row per set entry and the summary; p50 is the cell's latency_s.
+
+    p90 interpolates linearly, as bench_serving's np.percentile does.
+    """
+    lats = [s.client_s for s in samples]
+    return {
+        "provenance": prompt_set["provenance"],
+        "warmup_id": prompt_set["warmup"]["id"],
+        "requests": [
+            {
+                "id": entry["id"],
+                "seed": entry["seed"],
+                "client_latency_s": round(s.client_s, 3),
+                "server_latency_s": None if s.server_s is None else round(s.server_s, 3),
+            }
+            for entry, s in zip(prompt_set["cases"], samples)
+        ],
+        "summary": {
+            "count": len(lats),
+            "p50_s": round(statistics.median(lats), 3),
+            "mean_s": round(statistics.mean(lats), 3),
+            "p90_s": round(statistics.quantiles(lats, n=10, method="inclusive")[-1], 3),
+            "min_s": round(min(lats), 3),
+            "max_s": round(max(lats), 3),
+        },
+    }
 
 
 def _bench_serving_task(task: str) -> str:
@@ -3513,6 +3660,8 @@ def _framework_venv_root() -> Path:
 
 
 def _framework_env(fw_name: str, env: dict[str, str]) -> dict[str, str]:
+    if fw_name == "sglang":
+        return _sglang_env(env)
     if fw_name not in INSTALLABLE_FRAMEWORKS:
         return env
     venv_path = _framework_venv_path(fw_name)
@@ -3522,6 +3671,17 @@ def _framework_env(fw_name: str, env: dict[str, str]) -> dict[str, str]:
     framework_env["PATH"] = f"{bin_path}:{framework_env.get('PATH', '')}"
     _isolate_rocm_userspace(framework_env, Path(venv_path))
     return framework_env
+
+
+def _sglang_env(env: dict[str, str]) -> dict[str, str]:
+    """sglang's server environment: as given, or its venv's without PYTHONPATH, where a source tree would shadow it."""
+    venv = _sglang_venv()
+    if venv is None:
+        return env
+    sglang_env = {key: value for key, value in env.items() if key != "PYTHONPATH"}
+    sglang_env["VIRTUAL_ENV"] = str(venv)
+    sglang_env["PATH"] = f"{venv / 'bin'}:{env.get('PATH', '')}"
+    return sglang_env
 
 
 def _isolate_rocm_userspace(env: dict[str, str], venv_path: Path) -> None:

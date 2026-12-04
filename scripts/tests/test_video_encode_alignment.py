@@ -50,6 +50,9 @@ EXPECTED = {
     "minimax_h3_fasth3_v2_t2va_5s": (ULTRA18, {"sglang"}),
     "minimax_h3_t2va_480p_1gpu": (("medium", 18), {"sglang"}),
 }
+# InferenceX VideoGenX v2 (spec fairness.encoding): its vLLM-Omni request sends {preset, crf} and nothing else.
+VGX_V2 = {f"{model}_vgx_v2_{n}gpu" for model in ("minimax_h3", "wan22") for n in (1, 2, 4, 8)}
+EXPECTED.update({cid: (ULTRA18, {"sglang", "vllm-omni"}) for cid in VGX_V2})
 
 config = json.loads((ROOT / "configs" / "comparison_configs.json").read_text())
 cases = {c["id"]: c for c in config["cases"]}
@@ -84,7 +87,10 @@ for cid, ((preset, crf), configured) in EXPECTED.items():
 
     vo = rc._without_comments((case.get("framework_request_extra") or {}).get("vllm-omni", {}))
     options = (vo.get("extra_params") or {}).get("video_codec_options")
-    if "vllm-omni" in configured:
+    if cid in VGX_V2:
+        check(f"{cid}: vLLM-Omni gets VideoGenX's codec options as sent ({preset}, CRF {crf}, no threads)",
+              options == {"preset": preset, "crf": str(crf)}, options)
+    elif "vllm-omni" in configured:
         check(f"{cid}: vLLM-Omni encodes x264 {preset} at CRF {crf}, its threads kept",
               options == {"preset": preset, "crf": str(crf), "threads": "0"}, options)
     elif preset == "ultrafast" and crf == 18 and frameworks.get("vllm-omni", {}).get("status") == "supported":

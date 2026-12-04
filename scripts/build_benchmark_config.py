@@ -304,6 +304,22 @@ def _lint_upstream_recipes(cid: str, fw: str, body: dict) -> list[str]:
     return errs
 
 
+def _lint_prompt_set(cid: str, case: dict) -> list[str]:
+    """A `prompt_set` the harness can send: a disjoint warmup, then >= 2 entries with distinct ids and prompts."""
+    ps = case["prompt_set"]
+    entries = [ps.get("warmup"), *(ps.get("cases") or [])]
+    if not isinstance(ps.get("provenance"), dict) or len(entries) < 3:
+        return [f"{cid}: prompt_set needs provenance, a warmup and at least two cases"]
+    if any(not isinstance(e, dict) or set(e) != {"id", "prompt", "seed"} for e in entries):
+        return [f"{cid}: every prompt_set entry is exactly {{id, prompt, seed}}"]
+    errs = []
+    if len({e["id"] for e in entries}) != len(entries) or len({e["prompt"] for e in entries}) != len(entries):
+        errs.append(f"{cid}: prompt_set ids and prompts must be distinct, warmup included")
+    if case.get("reference_image"):
+        errs.append(f"{cid}: prompt_set requests carry no per-request reference image")
+    return errs
+
+
 def _lint_status_by_hardware(cid: str, fw: str, by_hardware) -> list[str]:
     """`status_by_hardware` splits "cannot run this case" from "could not run it
     on that box".
@@ -463,6 +479,8 @@ def build():
         if not cid:
             errors.append(f"{rel}: missing 'id'")
             continue
+        if "prompt_set" in c:
+            errors.extend(_lint_prompt_set(cid, c))
 
         fw_src = c.get("frameworks", {})
         # validate: every in-scope framework present + valid status

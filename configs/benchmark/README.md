@@ -50,6 +50,13 @@ Every case file lists **every framework in frameworks.json explicitly**. Each fr
 }
 ```
 
+A case may carry a fixed workload as `prompt_set` (the InferenceX VideoGenX v2 cases, written by
+`scripts/gen_vgx_v2_cases.py`): `{"provenance": {...}, "warmup": {"id", "prompt", "seed"}, "cases":
+[{"id", "prompt", "seed"}, ...]}`. single_e2e then sends exactly the warmup entry, then one request per
+case entry in order, each with its own prompt and seed and no `(take NN)` tag (its servers disable their
+conditioning caches by flag), and records a row per entry plus p50/mean/p90/min/max under
+`metrics.prompt_set`; `latency_s` is the p50. Every other sampling field comes from the case as usual.
+
 Statuses: `supported` (has a validated command), `unsupported` (no serving path),
 `no_profile` (framework could run it but no command settled), `failed` (ran but
 errored/OOM — keep the reason), `not_run` (in scope, not yet run), `invalid`
