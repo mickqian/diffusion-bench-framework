@@ -2678,6 +2678,15 @@ def _collect_sglang_runtime_metadata() -> dict:
                 )
                 if ret.returncode == 0:
                     metadata["git_commit"] = ret.stdout.strip()
+                # a patched tree is not the commit it sits on
+                ret = subprocess.run(
+                    ["git", "-C", str(parent), "status", "--porcelain", "--untracked-files=no"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                if ret.returncode == 0 and ret.stdout.strip():
+                    metadata["git_modified"] = [line[3:] for line in ret.stdout.splitlines()]
                 break
             source_commit = parent / ".source_commit"
             if source_commit.exists():
