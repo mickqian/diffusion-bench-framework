@@ -265,6 +265,81 @@
             "section": "services.video-server.args, gpus_per_node=2"
           },
           "notes": "The recipe as written, env included (VLLM_OMNI_SERVER_STORAGE__PATH aside: the harness uses /v1/videos/sync). VGX serves an FL2VA-only view of the snapshot; --revision pins the same checkpoint here."
+        },
+        "cand-a2": {
+          "description": "H3 USP2 + copy-engine all-to-all (v0.34.0); AdaLN cross-request cache off; candidate, never auto-selected.",
+          "num_gpus": 2,
+          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 2 --tensor-parallel-size 1 --usp 2 --ring 1 --text-encoder-tp-size 2 --vae-patch-parallel-size 2 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-permute",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "request_extra": {
+            "extra_params": {
+              "preencode_mp4": true
+            }
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/MiniMaxAI/MiniMax-H3.md",
+            "commit": "2bfa1fa73",
+            "commit_date": "2026-11-21",
+            "section": "Four GPUs + Text encoder tensor parallelism, scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04); dynamic compile kept for the 20 varying prompt lengths."
+        },
+        "cand-a2-cudnn": {
+          "description": "H3 USP2 + copy-engine all-to-all, cuDNN attention; AdaLN cross-request cache off; candidate, never auto-selected.",
+          "num_gpus": 2,
+          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 2 --tensor-parallel-size 1 --usp 2 --ring 1 --text-encoder-tp-size 2 --vae-patch-parallel-size 2 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-permute --diffusion-attention-backend CUDNN_ATTN",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "request_extra": {
+            "extra_params": {
+              "preencode_mp4": true
+            }
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/MiniMaxAI/MiniMax-H3.md",
+            "commit": "2bfa1fa73",
+            "commit_date": "2026-11-21",
+            "section": "Four GPUs + Text encoder tensor parallelism, scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04); dynamic compile kept for the 20 varying prompt lengths."
+        },
+        "cand-c2": {
+          "description": "H3 TP2 x USP1 + TE-TP2 + VPP2; AdaLN cross-request cache off; candidate, never auto-selected.",
+          "num_gpus": 2,
+          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 2 --tensor-parallel-size 2 --usp 1 --ring 1 --text-encoder-tp-size 2 --vae-patch-parallel-size 2 --vae-parallel-mode tile --vae-use-tiling",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "request_extra": {
+            "extra_params": {
+              "preencode_mp4": true
+            }
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/MiniMaxAI/MiniMax-H3.md",
+            "commit": "2bfa1fa73",
+            "commit_date": "2026-11-21",
+            "section": "Four GPUs + Text encoder tensor parallelism, scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04); dynamic compile kept for the 20 varying prompt lengths."
         }
       }
     },

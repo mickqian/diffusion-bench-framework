@@ -250,6 +250,76 @@
             "section": "services.video-server.args, gpus_per_node=8"
           },
           "notes": "The recipe as written, env included (VLLM_OMNI_SERVER_STORAGE__PATH aside: the harness uses /v1/videos/sync)."
+        },
+        "cand-w8a": {
+          "description": "Wan2.2 spatial-shard VAE + device postprocess + preencode, static compile; candidate, never auto-selected.",
+          "num_gpus": 8,
+          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 8 --cfg-parallel-size 2 --usp 4 --vae-patch-parallel-size 8 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Wan-AI/Wan2.2-T2V.md",
+            "commit": "62ebad2d7",
+            "commit_date": "2026-09-25",
+            "section": "Official open-source model (with CFG), scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04).",
+          "request_extra": {
+            "extra_params": {
+              "preencode_mp4": true
+            }
+          }
+        },
+        "cand-w8a-cudnn": {
+          "description": "Wan2.2 the same with cuDNN attention; candidate, never auto-selected.",
+          "num_gpus": 8,
+          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 8 --cfg-parallel-size 2 --usp 4 --vae-patch-parallel-size 8 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute --diffusion-attention-backend CUDNN_ATTN",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Wan-AI/Wan2.2-T2V.md",
+            "commit": "62ebad2d7",
+            "commit_date": "2026-09-25",
+            "section": "Official open-source model (with CFG), scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04).",
+          "request_extra": {
+            "extra_params": {
+              "preencode_mp4": true
+            }
+          }
+        },
+        "cand-w8t": {
+          "description": "Wan2.2 VGX layout (tiled VAE) + static compile; candidate, never auto-selected.",
+          "num_gpus": 8,
+          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 8 --cfg-parallel-size 2 --usp 4 --vae-patch-parallel-size 8 --vae-use-tiling --no-diffusion-compile-dynamic",
+          "extra_env": {
+            "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+            "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
+            "VLLM_OMNI_VIDEO_SYNC_TIMEOUT": "14400",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Wan-AI/Wan2.2-T2V.md",
+            "commit": "62ebad2d7",
+            "commit_date": "2026-09-25",
+            "section": "Official open-source model (with CFG), scaled to N"
+          },
+          "notes": "From omni_candidates.md (2026-12-04)."
         }
       }
     },

@@ -207,6 +207,8 @@ DISABLE_TORCH_COMPILE_ENV = "DIFFUSION_BENCH_DISABLE_TORCH_COMPILE"
 KEEP_VIDEO_DIR_ENV = "DIFFUSION_BENCH_KEEP_VIDEO_DIR"
 # A venv whose pip-installed sglang serves instead of the harness's own, with no source tree on PYTHONPATH.
 SGLANG_VENV_ENV = "DIFFUSION_BENCH_SGLANG_VENV"
+# Sweeps only: measure the first N entries of a prompt set; the result says so.
+PROMPT_SET_LIMIT_ENV = "DIFFUSION_BENCH_PROMPT_SET_LIMIT"
 VLLM_DISABLE_TORCH_COMPILE_ARGS = [
     "--enforce-eager",
     "--compilation-config",
@@ -3093,7 +3095,7 @@ def run_single_request(
     # among 0.66s measurements). That jitter is environmental and hits everyone.
     prompt_set = case.get(PROMPT_SET_FIELD)
     if prompt_set:
-        measured = [_prompt_set_request(case, entry) for entry in prompt_set["cases"]]
+        measured = [_prompt_set_request(case, entry) for entry in _prompt_set_entries(prompt_set)]
     else:
         measured = [_request_case(case, next(inputs)) for _ in range(repeats)]
     repeats = len(measured)
@@ -3208,6 +3210,11 @@ def run_single_request(
     return result
 
 
+def _prompt_set_entries(prompt_set: dict) -> list[dict]:
+    limit = os.environ.get(PROMPT_SET_LIMIT_ENV, "").strip()
+    return prompt_set["cases"][: int(limit)] if limit else prompt_set["cases"]
+
+
 def _prompt_set_metrics(prompt_set: dict, samples: list[LatencyBreakdown]) -> dict:
     """One row per set entry and the summary; p50 is the cell's latency_s.
 
@@ -3217,6 +3224,8 @@ def _prompt_set_metrics(prompt_set: dict, samples: list[LatencyBreakdown]) -> di
     return {
         "provenance": prompt_set["provenance"],
         "warmup_id": prompt_set["warmup"]["id"],
+        # a sweep subset is not the set's p50
+        "subset_of": len(prompt_set["cases"]) if len(samples) < len(prompt_set["cases"]) else None,
         "requests": [
             {
                 "id": entry["id"],
