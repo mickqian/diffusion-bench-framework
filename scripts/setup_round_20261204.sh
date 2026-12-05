@@ -56,6 +56,22 @@ install_omni() {  # <venv root> <vllm spec> <vllm-omni spec>
 }
 install_omni "${STATE}/fw-venvs" "vllm==0.34.0" "vllm-omni==0.34.0"
 install_omni "${STATE}/fw-venvs-omni032" "vllm==0.32.0" "vllm-omni==0.32.0"
+# Both again with fa3-fwd (their [dev] extra): without it Wan2.2 FLASH_ATTN + compile dies at warmup on
+# Hopper, and VGX's image carries it.
+for v in 34 32; do
+  install_omni "${STATE}/fw-venvs-o${v}fa3" "vllm==0.${v}.0" "vllm-omni==0.${v}.0"
+  uv pip install -q -p "${STATE}/fw-venvs-o${v}fa3/vllm-omni/bin/python" fa3-fwd==0.0.3 \
+    && echo "S fa3-fwd ok (fw-venvs-o${v}fa3)" || echo "S FAIL fa3-fwd (fw-venvs-o${v}fa3)"
+done
+
+# sglang main with the H3 AdaLN memo off under --disable-conditioning-cache (VGX: no cross-request reuse);
+# the result JSONs list the patched file in sglang_runtime.git_modified.
+NOMEMO="${STATE}/sgl-nomemo"
+if [[ ! -d "${NOMEMO}" ]]; then
+  git -C "${STATE}/sgl" worktree add -q --detach "${NOMEMO}" HEAD \
+    && git -C "${NOMEMO}" apply "${STATE}/dbf/scripts/patches/sglang_h3_adaln_memo_off.patch" \
+    && echo "S sgl-nomemo ok" || echo "S FAIL sgl-nomemo"
+fi
 
 for fw in ${FRAMEWORKS}; do
   SGLANG_DIFFUSION_FRAMEWORK_VENV_ROOT="${STATE}/fw-venvs" DBF_VENV_ROOT="${STATE}/fw-venvs" \

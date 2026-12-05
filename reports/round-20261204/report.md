@@ -67,8 +67,9 @@ and under-report denoise (H3 1 GPU: 254.1-254.3 against 259.45-259.67 synchronou
 
 In all three the DiT step carries the gap: the denoise difference against the e2e difference is 6.5-7.5 of 7.7 s
 (H3 1 GPU), about 5.8 of 6.8 s (H3 2 GPUs, vLLM-Omni's mean bar 140.55 s) and 9.5-14.8 of 11.7 s (Wan2.2).
-vLLM-Omni's progress bar counts whole seconds, so the time outside the loop is resolved only to about 1 s per request. H3 1xH200 is already under optimization in a
-separate task; H3 2xH200 and Wan2.2 2xH200 are not covered by the open optimization tasks.
+vLLM-Omni's progress bar counts whole seconds, so the time outside the loop is resolved only to about 1 s per request.
+None of the three cells was under optimization when measured; one optimization task now covers all three (not
+started yet), measuring with this harness and the synchronous stage timers.
 
 ## Findings
 
@@ -87,4 +88,6 @@ separate task; H3 2xH200 and Wan2.2 2xH200 are not covered by the open optimizat
 
 Untracked: `results/r1204/` (arm JSONs and run logs, pulled with md5 checks). Plans: `run_plan_ab.sh` lines per arm
 (`<arm> <framework> <case> single_e2e <gpus> <profile> [ENV=VAL ...]`), with `DBF_SGLANG_PYTHONPATH`,
-`DBF_SGLANG_VENV` and `DBF_VENV_ROOT` selecting the tree or venv of each arm.
+`DBF_SGLANG_VENV` and `DBF_VENV_ROOT` selecting the tree or venv of each arm. `scripts/setup_round_20261204.sh`
+rebuilds a box: both sglang versions, the patched main tree (`scripts/patches/sglang_h3_adaln_memo_off.patch`), and
+vLLM-Omni 0.34.0 and 0.32.0 with and without fa3-fwd.
