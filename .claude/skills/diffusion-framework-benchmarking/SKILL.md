@@ -756,6 +756,17 @@ reproduced from its public sources, not from this repo's profiles (2026-11-22, M
   PYTHONPATH; the row records `sglang_runtime.install: pip` and the venv's version) and
   `DBF_VENV_ROOT=<root>` a second competitor install. A 1-GPU VGX cell sends 21 long requests: raise
   that arm's `DBF_CASE_TIMEOUT`, and check one Wan request fits the harness's 1200 s `REQUEST_TIMEOUT`.
+- **vLLM-Omni on H200 needs `fa3-fwd` for Wan2.2** (0.32.0 and 0.34.0, 2026-12-05). The pip install
+  dies at warmup with FLASH_ATTN + compile (`InternalTorchDynamoError` tracing vllm's
+  `_is_fa2_supported`); `fa3-fwd==0.0.3` is both tags' `[dev]` extra, and with it the 0.32.0 VGX
+  command lands within 0.1 % of VGX's number, so VGX's image carries it. Install it into a venv root of
+  its own (`install_comparison_frameworks.sh` + `uv pip install fa3-fwd==0.0.3`). cuDNN is not a fair
+  stand-in (+13 %). H3 does not take that path.
+- **A prompt-set result has no stage split, and `comparison-logs/<case>_<fw>.log` is overwritten by the
+  next arm of the same case.** For the e2e − stage-sum gap run a 3-prompt sglang arm with
+  `SGLANG_DIFFUSION_SYNC_STAGE_PROFILING=1` (async timers under-read H3 1-GPU denoise by 5 s) and read the
+  stage lines and vLLM-Omni's progress bars from `logs-ab/run_<tag>_<arm>_<case>.runlog`, which keeps
+  the `[server]` lines per arm.
 
 ## Failure Classification
 
