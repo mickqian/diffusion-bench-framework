@@ -665,6 +665,14 @@ POST `/start_profile`, one request, POST `/stop_profile`). On FLUX.3 the GEMMs a
 kernel was not. `SGLANG_DIFFUSION_SYNC_STAGE_PROFILING=1` gives sglang's real stage split: its default stage timers are
 asynchronous, and the "decode" time and the client-minus-stages tail absorb the denoise tail.
 
+sglang's profiler records Python stacks and shapes by default (`SGLANG_PROFILE_WITH_STACK` and `SGLANG_PROFILE_RECORD_SHAPES`
+default to 1 in srt's environ). On 2-4 step H3/Wan requests (2026-12-07, H200) that made each rank's trace 0.6-1 GB gzipped:
+the export ran past 20 minutes, `stop_profile` timed out after 600 s, and killing the server truncated four of the files.
+For a kernel timeline, start the server with both set to 0. The 2-step Wan 2xH200 trace was then 3.7 MB per rank. Turn
+`RECORD_SHAPES` back on only to trace a copy kernel to the op that launched it. A server started by hand (not through the
+harness) saves each reply as `outputs/<request uuid>.mp4` relative to its own working directory. Find the md5 there from
+the uuid in its log.
+
 A competitor's per-request option can be an A/B arm: a profile's `request_extra` is laid over the case's request extras for
 that framework (first user: vLLM-Omni Wan `extra_params.preencode_mp4`). LightX2V sets `PROFILING_DEBUG_LEVEL=2` unless told
 otherwise (a device synchronize and a log line around every denoise step); a new LightX2V cell needs `PROFILING_DEBUG_LEVEL=0`
