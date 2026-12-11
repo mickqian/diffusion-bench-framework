@@ -775,6 +775,21 @@ reproduced from its public sources, not from this repo's profiles (2026-11-22, M
   `SGLANG_DIFFUSION_SYNC_STAGE_PROFILING=1` (async timers under-read H3 1-GPU denoise by 5 s) and read the
   stage lines and vLLM-Omni's progress bars from `logs-ab/run_<tag>_<arm>_<case>.runlog`, which keeps
   the `[server]` lines per arm.
+- **Refreshing an InferenceX image (2026-12-10): smoke before the PR, check after the sweep.** No
+  same-box version matrix. Before opening the PR, run `scripts/vgx/smoke_cell.py` inside the new image
+  for one cell per model (H3 4 GPUs, Wan2.2 2 GPUs). It runs the bound official serve, InferenceX's
+  `run_matrix` client with 1 warmup and 2 requests, and the work attestation. After the PR's sweep,
+  `scripts/vgx/check_sweep.py <run-id>` (no GPU) compares every cell's P50 with the published cell of
+  the same model/shape/precision/hardware/engine/GPU count. It flags a cell slower by more than 1 %, any
+  invalid request, an invalid or missing attestation (vLLM-Omni is unattested), a failed cell or a
+  missing bundle; re-measure only the flagged cells. Gotchas: results live in
+  `h3-results-<run>-<attempt>-<recipe-fingerprint>` bundles of about 120 MB (MP4s), so extract only the
+  JSON. A failed cell still leaves a small bundle whose cell `status` is `failed` and `metrics` null.
+  The view's defaults are `precisions=[bf16]` and `lossy=false`, one workload per request. The
+  `unofficialrun=<run>` overlay is missing for some fresh PR runs. `/api/unofficial-run` serves LLM runs
+  only. The spec loader rejects a v2 set with other than 20 prompts, so cut the plan, not the YAML.
+  On an rx pod, unset `HF_HOME`/`TRANSFORMERS_CACHE`/`HUGGINGFACE_HUB_CACHE`: they point at the read-only
+  model mount and vLLM-Omni's remote code fails to start with Errno 30.
 
 ## Failure Classification
 
