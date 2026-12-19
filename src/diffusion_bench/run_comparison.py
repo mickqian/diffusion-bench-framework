@@ -576,6 +576,32 @@ def _write_lightx2v_config(
         # lightx2v_config may set use_compile:false to opt a model out if it breaks.
         cfg.setdefault("use_compile", True)
 
+    # LightX2V #1725 rejects request fields at the top level of --config_json
+    # and requires them under `request_defaults`.
+    request_defaults = dict(cfg.pop("request_defaults", {}) or {})
+    for key in (
+        "seed",
+        "resolution",
+        "aspect_ratio",
+        "num_frames",
+        "size",
+        "prompt",
+        "negative_prompt",
+        "save_result_path",
+        "image_path",
+        "video_path",
+        "audio_path",
+        "last_frame_path",
+        "i2i_denoise_strength",
+        "draft_steps",
+        "resample_source_video",
+        "resample_start_step",
+    ):
+        if key in cfg:
+            request_defaults.setdefault(key, cfg.pop(key))
+    if request_defaults:
+        cfg["request_defaults"] = request_defaults
+
     config_path = os.path.join(
         tempfile.gettempdir(), f"lightx2v_config_{case['id']}.json"
     )
