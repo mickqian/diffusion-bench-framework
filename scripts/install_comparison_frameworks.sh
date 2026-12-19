@@ -257,6 +257,9 @@ case "${FRAMEWORK}" in
     fi
     ;;
   lightx2v)
+    # LightX2V added multi-GB Git LFS robotics-simulator submodules (lightx2v_ros/.../RoboLab)
+    # that diffusion serving never touches; skip LFS smudge during pip's recursive submodule checkout.
+    export GIT_LFS_SKIP_SMUDGE=1
     lx2v_spec="${LIGHTX2V_INSTALL_SPEC:-git+https://github.com/ModelTC/LightX2V.git@7efd05f8e1425b83321fd4f1cef779ef6504076f}"
     # decord has no aarch64 wheel (GB200/GB300 hosts), so a plain install fails to
     # resolve. LightX2V imports it lazily, only for VACE/s2v/animate/InfiniteTalk

@@ -77,7 +77,7 @@ cd "${STATE}/dbf" || exit 1
 for fw in ${FRAMEWORKS}; do
   t0=$(date +%s)
   if [[ "${fw}" == lightx2v ]]; then
-    PIP_CONSTRAINT="${STATE}/lightx2v_torch_constraints.txt" \
+    GIT_LFS_SKIP_SMUDGE=1 PIP_CONSTRAINT="${STATE}/lightx2v_torch_constraints.txt" \
       bash scripts/install_comparison_frameworks.sh "${fw}" > "${STATE}/logs/install_${fw}.log" 2>&1
   else
     bash scripts/install_comparison_frameworks.sh "${fw}" > "${STATE}/logs/install_${fw}.log" 2>&1
