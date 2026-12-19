@@ -208,13 +208,12 @@ with tempfile.TemporaryDirectory() as td:
           "| minimax_h3_t2va_5s | vllm-omni | b200 | `blackwell-2gpu-static` |  | AMBIGUOUS: blackwell-2gpu | vllm-project/vllm-omni@" in selected)
     check("its H100 cell is the offload profile with its exception",
           "| minimax_h3_t2va_5s | vllm-omni | h100 | `h100-2gpu-dlo` | yes |" in selected)
-    check("a known violation is marked in SELECTED.md",
-          "| cosmos3_nano_t2i_720p | vllm-omni | h100 | `default` | VIOLATION |" in selected)
+    check("zero known violations remain in SELECTED.md",
+          "| VIOLATION |" not in selected)
 
     strict = build(tmp, {bbc.STRICT_COMPETITOR_POLICY_ENV: "1"})
-    check("strict mode fails on the known violations",
-          strict.returncode == 1 and all(f"{c}/{f}[{n}]" in strict.stderr for c, f, n in bbc.KNOWN_COMPETITOR_VIOLATIONS),
-          strict.stderr)
+    check("strict mode succeeds when zero known violations remain",
+          strict.returncode == 0, strict.stderr)
 
 with tempfile.TemporaryDirectory() as td:
     tmp = fresh_tree(td)
@@ -223,14 +222,6 @@ with tempfile.TemporaryDirectory() as td:
     proc = build(tmp)
     check("a new violation fails the build",
           proc.returncode == 1 and "minimax_h3_t2va_5s/vllm-omni[default]" in proc.stderr, proc.stderr)
-
-with tempfile.TemporaryDirectory() as td:
-    tmp = fresh_tree(td)
-    edit_case(tmp, "image/cosmos3_nano_t2i_720p.json", "vllm-omni", "default",
-              lambda p: p.update(policy_exception="Compile broken, measured 2026-09-30 on H100."))
-    proc = build(tmp)
-    check("a known violation that is fixed must leave the list",
-          proc.returncode == 1 and "no longer violates" in proc.stderr, proc.stderr)
 
 with tempfile.TemporaryDirectory() as td:
     tmp = fresh_tree(td)

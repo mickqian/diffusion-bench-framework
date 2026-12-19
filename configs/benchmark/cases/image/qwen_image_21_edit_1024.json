@@ -111,10 +111,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           }
         },
         "default": {
@@ -123,10 +123,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 1,
           "serve_args": "",
@@ -141,10 +141,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "serve_args": "--enable-cpu-offload --no-enable-cuda-graph-decode",
           "extra_env": {
@@ -164,10 +164,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 1,
           "serve_args": "",
@@ -184,6 +184,22 @@
           },
           "num_gpus": 1,
           "notes": " VALIDATION PENDING (round 2026-10-22, 4xB300)."
+        },
+        "cand-persistent-decode": {
+          "description": "blackwell-cudnn-static plus --cuda-graph-persistent-decode (vllm-omni #10266, retains decode CUDA graphs across requests). Never selected on its own: A/B arm.",
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic --cuda-graph-persistent-decode",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode to keep captured Qwen-Image-2.1 KV-cache decode graphs across requests instead of reclaiming/recapturing each request. VALIDATION PENDING (round 2026-12-19, 4xB300)."
         }
       }
     },

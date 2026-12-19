@@ -269,7 +269,7 @@
         "cand-a4": {
           "description": "H3 USP4 + copy-engine all-to-all (v0.34.0); AdaLN cross-request cache off; candidate, never auto-selected.",
           "num_gpus": 4,
-          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 4 --tensor-parallel-size 1 --usp 4 --ring 1 --text-encoder-tp-size 4 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-permute",
+          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 4 --tensor-parallel-size 1 --usp 4 --ring 1 --text-encoder-tp-size 4 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
@@ -294,7 +294,7 @@
         "cand-a4-cudnn": {
           "description": "H3 USP4 + copy-engine all-to-all, cuDNN attention; AdaLN cross-request cache off; candidate, never auto-selected.",
           "num_gpus": 4,
-          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 4 --tensor-parallel-size 1 --usp 4 --ring 1 --text-encoder-tp-size 4 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-permute --diffusion-attention-backend CUDNN_ATTN",
+          "serve_args": "--trust-remote-code --task-type fl2va --cache-config {\"minimax_h3_adaln_cache\":false} --init-timeout 3600 --stage-init-timeout 3600 --revision 42ed227ee7df40d41602854ae760620d6eb651fe --num-gpus 4 --tensor-parallel-size 1 --usp 4 --ring 1 --text-encoder-tp-size 4 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --ulysses-a2a-backend copy_engine --diffusion-attention-backend CUDNN_ATTN",
           "extra_env": {
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",

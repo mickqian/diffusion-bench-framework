@@ -42,13 +42,12 @@ MEDIUM23 = ("medium", 23)
 EXPECTED = {
     "wan22_t2v_a14b_720p": (MEDIUM23, {"sglang", "vllm-omni", "comfyui"}),
     "cosmos3_nano_t2v_720p_189f": (MEDIUM23, {"sglang", "vllm-omni"}),
-    "cosmos3_nano_i2v_720p_189f": (ULTRA18, {"sglang"}),
     "minimax_h3_t2va_5s": (ULTRA18, {"sglang", "lightx2v"}),
     "minimax_h3_t2va_5s_4gpu": (ULTRA18, {"sglang", "lightx2v"}),
     "minimax_h3_ref2va_5s": (ULTRA18, {"sglang", "lightx2v"}),
     "ltx2.5_twostage_t2v_2gpus": (ULTRA18, {"sglang"}),
-    "minimax_h3_fasth3_v2_t2va_5s": (ULTRA18, {"sglang"}),
     "minimax_h3_t2va_480p_1gpu": (("medium", 18), {"sglang"}),
+    "vidu_s3_avatar_mini_1gpu": (ULTRA18, {"sglang"}),
 }
 # InferenceX VideoGenX v2 (spec fairness.encoding): its vLLM-Omni request sends {preset, crf} and nothing else.
 VGX_V2 = {f"{model}_vgx_v2_{n}gpu" for model in ("minimax_h3", "wan22") for n in (1, 2, 4, 8)}

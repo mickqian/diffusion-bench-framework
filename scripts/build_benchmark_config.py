@@ -113,9 +113,7 @@ _LIGHTX2V_OFFLOAD_KEYS = ("lazy_load", "unload_modules")
 # with no dated evidence to cite. They print as errors; any other violation
 # fails the build, and so do these under DIFFUSION_BENCH_STRICT_COMPETITOR_POLICY=1.
 # Delete an entry when its cell is re-derived or justified: the list only shrinks.
-KNOWN_COMPETITOR_VIOLATIONS = {
-    ("cosmos3_nano_t2i_720p", "vllm-omni", "default"),
-}
+KNOWN_COMPETITOR_VIOLATIONS: set[tuple[str, str, str]] = set()
 STRICT_COMPETITOR_POLICY_ENV = "DIFFUSION_BENCH_STRICT_COMPETITOR_POLICY"
 
 # In-scope frameworks with no runnable cell in any case, each with the date and

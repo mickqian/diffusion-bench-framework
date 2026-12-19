@@ -1,0 +1,191 @@
+{
+  "id": "vidu_s3_avatar_mini_1gpu",
+  "model": "GensPI/Vidu-S3",
+  "task": "text-to-video",
+  "label": "Vidu S3 Avatar Mini (49f, 24fps)",
+  "prompt": "The person looks toward the camera and speaks naturally with small head movements and relaxed facial expressions.",
+  "width": 768,
+  "height": 1376,
+  "num_frames": 49,
+  "fps": 24,
+  "seed": 42,
+  "num_gpus": 1,
+  "num_inference_steps": 1,
+  "vidu_s3_media": {
+    "mode": "avatar",
+    "expect_audio": true,
+    "audio_duration_s": 2.5
+  },
+  "benchmark": {
+    "warmup": {
+      "num_inference_steps": 1
+    }
+  },
+  "framework_request_extra": {
+    "sglang": {
+      "num_inference_steps": null,
+      "width": null,
+      "height": null,
+      "size": null,
+      "x264_preset": "ultrafast",
+      "output_compression": 63,
+      "_note": "Match vLLM-Omni's libx264 ultrafast CRF 18 streaming fMP4 output; Vidu S3 Avatar Mini uses its fixed window schedule (49 frames = 2.0s @ 24 fps) and resolves the refined 768x1376 canvas from the portrait aspect ratio at backbone_resolution=512. Both servers decode and encode H.264 MP4 + 48 kHz AAC audio with the required AI-generated watermark; sglang reads /v1/videos/<id>/content inside the timed window so both sides time submit to last MP4 byte."
+    },
+    "vllm-omni": {
+      "served_model_name": "vidu-s3-mini",
+      "extra_params": {
+        "backbone_resolution": "512"
+      }
+    }
+  },
+  "notes": "Added 2026-12-19: GensPI/Vidu-S3 is the first mainstream AR-Diffusion streaming audio-driven video/Avatar model (HF I2V trending #2, 826 likes in 2 weeks, GitHub shengshu-ai/Vidu-S3 1,869 stars). Both SGLang (PR #55987, cookbook docs/cookbook/diffusion/GensPI/Vidu-S3.mdx) and vLLM-Omni (recipes/GensPI/Vidu-S3-H200.md) natively serve the published INT8 Mini checkpoints with BF16 activations on 1 GPU (also fits RTX PRO 6000 96 GB). Precision parity: vLLM-Omni keeps fp8_linear='off' (converting INT8 to W8A8 FP8 introduces quantization drift per upstream docs). Note that GensPI/Vidu-S3 resolves google/t5gemma-9b-9b-prefixlm-it (manually gated on HF) as its text encoder, so HF_TOKEN must have accepted that license. SGLang serves /v1/videos (with /content read inside the timed window); vLLM-Omni serves /v1/realtime/video (WebSocket fMP4 stream timed from session.start to session.done, also logging TTFW).",
+  "frameworks": {
+    "sglang": {
+      "status": "supported",
+      "num_gpus": 1,
+      "serve_args": "--model-type diffusion --model-variant avatar-mini --warmup-mode off --enable-torch-compile false",
+      "extra_env": {},
+      "command_profiles": {
+        "default": {
+          "description": "SGLang 1-GPU Vidu S3 Avatar Mini (official INT8 checkpoint, BF16 activations, built-in window CUDA graph capture).",
+          "sglang_ref": "current-main (Vidu S3 since sgl-project/sglang#55987)",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --model-variant avatar-mini --warmup-mode off --enable-torch-compile false",
+          "notes": "Matches docs/src/snippets/configs/GensPI/vidu-s3.jsx verified B300/B200/RTX PRO 6000 1-GPU command (--warmup-mode off, automatic attention backend on B300). VALIDATION PENDING on 1xB300."
+        },
+        "h200-1gpu-fa": {
+          "description": "H200 1-GPU Vidu S3 Avatar Mini with explicit FlashAttention backend per cookbook.",
+          "hardware": [
+            "h200"
+          ],
+          "sglang_ref": "current-main",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --model-variant avatar-mini --attention-backend fa --warmup-mode off --enable-torch-compile false",
+          "notes": "Matches vidu-s3.jsx H200 command (--attention-backend fa). VALIDATION PENDING."
+        }
+      }
+    },
+    "vllm-omni": {
+      "status": "supported",
+      "num_gpus": 1,
+      "realtime_video": true,
+      "serve_args": "--served-model-name vidu-s3-mini --stage-init-timeout 900 --init-timeout 1200",
+      "vllm_omni_deploy_config": {
+        "async_chunk": false,
+        "distributed_executor_backend": "mp",
+        "dtype": "bfloat16",
+        "stages": [
+          {
+            "stage_id": 0,
+            "devices": "0",
+            "max_num_seqs": 1,
+            "enforce_eager": true,
+            "model_class_name": "ViduS3Pipeline",
+            "engine_backend": "vllm_omni.experimental.ar_diffusion.engine.ARDiffusionEngine",
+            "step_execution": true,
+            "streaming_output": true,
+            "default_sampling_params": {
+              "num_inference_steps": 1,
+              "fps": 24,
+              "output_type": "np",
+              "seed": 42
+            },
+            "model_config": {
+              "model_variant": "avatar-mini",
+              "stage_residency": "auto",
+              "ar_diffusion_max_grid_tokens": 1152,
+              "fp8_linear": "off",
+              "avatar_cuda_graph": true,
+              "refiner_cuda_graph": true,
+              "ar_diffusion_kv_config": {
+                "warmup_cudagraph": false
+              }
+            }
+          }
+        ]
+      },
+      "command_profiles": {
+        "default": {
+          "description": "vLLM-Omni 1-GPU Vidu S3 Avatar Mini realtime WebSocket server with GraphedForward CUDA graphs on backbone and refiner, fp8_linear off.",
+          "framework_ref": "vllm-omni main b839226cdc4a + vllm==0.35.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/GensPI/Vidu-S3-H200.md",
+            "commit": "2a12bbe29e7c",
+            "commit_date": "2026-12-16",
+            "section": "Avatar Mini + Deployment parameters"
+          },
+          "num_gpus": 1,
+          "serve_args": "--served-model-name vidu-s3-mini --stage-init-timeout 900 --init-timeout 1200",
+          "policy_exception": "AR-Diffusion streaming engine requires enforce_eager: true in vllm_omni/deploy/vidu_s3_mini_realtime.yaml (checked 2026-12-19 at 2a12bbe29e7c); lossless acceleration uses upstream's avatar_cuda_graph and refiner_cuda_graph (GraphedForward) instead of torch.compile.",
+          "notes": "Derived 2026-12-19 from recipes/GensPI/Vidu-S3-H200.md and vllm_omni/deploy/vidu_s3_mini_realtime.yaml. Enables avatar_cuda_graph=true and refiner_cuda_graph=true (lossless per docs, requires resident stages which stage_residency=auto provides on >=64 GiB GPUs) and pins fp8_linear='off' to preserve exact INT8 checkpoint precision. VALIDATION PENDING on 1xB300."
+        },
+        "cand-nograph": {
+          "description": "vLLM-Omni default YAML without avatar_cuda_graph/refiner_cuda_graph. Never selected on its own: A/B arm.",
+          "framework_ref": "vllm-omni main b839226cdc4a + vllm==0.35.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/GensPI/Vidu-S3-H200.md",
+            "commit": "2a12bbe29e7c",
+            "commit_date": "2026-12-16",
+            "section": "Avatar Mini baseline deploy config"
+          },
+          "num_gpus": 1,
+          "serve_args": "--served-model-name vidu-s3-mini --stage-init-timeout 900 --init-timeout 1200",
+          "policy_exception": "AR-Diffusion streaming engine requires enforce_eager: true in vllm_omni/deploy/vidu_s3_mini_realtime.yaml (checked 2026-12-19).",
+          "vllm_omni_deploy_config": {
+            "async_chunk": false,
+            "distributed_executor_backend": "mp",
+            "dtype": "bfloat16",
+            "stages": [
+              {
+                "stage_id": 0,
+                "devices": "0",
+                "max_num_seqs": 1,
+                "enforce_eager": true,
+                "model_class_name": "ViduS3Pipeline",
+                "engine_backend": "vllm_omni.experimental.ar_diffusion.engine.ARDiffusionEngine",
+                "step_execution": true,
+                "streaming_output": true,
+                "default_sampling_params": {
+                  "num_inference_steps": 1,
+                  "fps": 24,
+                  "output_type": "np",
+                  "seed": 42
+                },
+                "model_config": {
+                  "model_variant": "avatar-mini",
+                  "stage_residency": "auto",
+                  "ar_diffusion_max_grid_tokens": 1152,
+                  "fp8_linear": "off",
+                  "avatar_cuda_graph": false,
+                  "refiner_cuda_graph": false,
+                  "ar_diffusion_kv_config": {
+                    "warmup_cudagraph": false
+                  }
+                }
+              }
+            ]
+          },
+          "notes": "Baseline A/B arm measuring the gain from avatar_cuda_graph + refiner_cuda_graph on 1xB300. VALIDATION PENDING."
+        }
+      }
+    },
+    "lightx2v": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Vidu S3 runner or config exists in LightX2V."
+    },
+    "trtllm-visual": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Vidu S3 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
+    },
+    "comfyui": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against ComfyUI master (3345662d7ab1): no Vidu S3 local model loader or nodes exist in ComfyUI core (only closed-API partner nodes)."
+    },
+    "fastvideo": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Vidu S3 pipeline exists in FastVideo."
+    }
+  }
+}

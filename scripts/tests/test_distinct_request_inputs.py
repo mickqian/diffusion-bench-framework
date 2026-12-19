@@ -57,6 +57,7 @@ import requests  # noqa: E402
 from diffusion_bench import bench_serving as bs  # noqa: E402
 from diffusion_bench import comfyui_client as cc  # noqa: E402
 from diffusion_bench import run_comparison as rc  # noqa: E402
+from diffusion_bench import vidu_s3_client as v3  # noqa: E402
 from diffusion_bench.datasets import RequestFuncOutput  # noqa: E402
 
 fail = 0
@@ -355,7 +356,24 @@ def fake_subprocess_run(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 0, stdout="")
 
 
-saved = (rc._post_drained, rc._get_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv)
+def fake_vidu_realtime(base_url, payload, timeout_s, *, expect_audio=True):
+    image = Path(payload["image_path"]).read_bytes() if payload.get("image_path") else None
+    record(payload.get("prompt"), image, payload.get("seed"), payload.get("negative_prompt"))
+    return 0.01, {"ttfw_s": 0.005, "stream_chunks": 2}, MP4_WITH_AUDIO
+
+
+saved = (
+    rc._post_drained,
+    rc._get_drained,
+    rc._poll_get,
+    rc._read_perf_dump,
+    cc.run_prompt,
+    v3.send_vllm_omni_realtime_video,
+    time.sleep,
+    requests.get,
+    subprocess.run,
+    sys.argv,
+)
 rc._post_drained = fake_post
 rc._get_drained = fake_get_drained
 rc._poll_get = lambda url, deadline, timeout=30: FakeResponse(
@@ -364,6 +382,7 @@ rc._poll_get = lambda url, deadline, timeout=30: FakeResponse(
 )
 rc._read_perf_dump = lambda path, timeout=10.0: 0.5
 cc.run_prompt = fake_run_prompt
+v3.send_vllm_omni_realtime_video = fake_vidu_realtime
 time.sleep = lambda seconds: None
 requests.get = lambda url, timeout=None, **kwargs: FakeResponse({})
 subprocess.run = fake_subprocess_run
@@ -536,7 +555,18 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             time.time = saved_time
     finally:
-        rc._post_drained, rc._get_drained, rc._poll_get, rc._read_perf_dump, cc.run_prompt, time.sleep, requests.get, subprocess.run, sys.argv = saved
+        (
+            rc._post_drained,
+            rc._get_drained,
+            rc._poll_get,
+            rc._read_perf_dump,
+            cc.run_prompt,
+            v3.send_vllm_omni_realtime_video,
+            time.sleep,
+            requests.get,
+            subprocess.run,
+            sys.argv,
+        ) = saved
         for path in rc._cached_ref_image_paths.values():  # the harness's variant files, in the system temp dir
             os.remove(path)
         for path in set(mp4_written):

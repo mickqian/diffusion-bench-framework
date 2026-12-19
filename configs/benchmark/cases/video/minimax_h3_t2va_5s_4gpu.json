@@ -117,9 +117,9 @@
       "command_profiles": {
         "b300-4gpu-static-a2a": {
           "num_gpus": 4,
-          "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --no-diffusion-compile-dynamic --ulysses-a2a-permute",
+          "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
           "extra_env": {},
-          "description": "B300: blackwell-4gpu-static plus --ulysses-a2a-permute (copy-engine Ulysses exchange, vllm-omni #9922).",
+          "description": "B300: blackwell-4gpu-static plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange, vllm-omni #9922).",
           "notes": "Promoted from cand-a2a-permute. Measured on one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849 on vllm 0.33.0, single_e2e medians, a fresh server per arm). Two rounds: 36.613 / 36.582 -> 34.779 / 34.764 s (-5.0% / -5.0%). sglang on the same box: 31.530 s. B300 only: the other Blackwell hosts keep their profile until they are measured.",
           "hardware": [
             "b300"
@@ -144,10 +144,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/MiniMaxAI/MiniMax-H3.md",
-            "commit": "b8f128171463",
-            "commit_date": "2026-11-14",
+            "commit": "a45ad6af96b1",
+            "commit_date": "2026-12-16",
             "section": "Four GPUs: throughput-oriented combined service",
-            "recheck": "Re-checked 2026-11-16: 13 commits since add no new base serving command; they add a consumer 2x24 GB Ref2VA command, ControlNet, Cache-DiT/TaylorSeer, LoRA, LiteVAE, Open-H3-Regenerate-2K and attention schedules (lossy or other tasks, all opt-in), and align vLLM-Omni with vLLM 0.33.0 (#9648)."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated); #11898 added minimax_h3_adaln_cache_mb (default 256 MiB vs ~970 MiB for 50-step schedule; added cand-adaln1024 A/B arm); other commits cover LoRA/XPU/continuation/resize modes."
           },
           "num_gpus": 4,
           "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling",
@@ -164,10 +164,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/MiniMaxAI/MiniMax-H3.md",
-            "commit": "b8f128171463",
-            "commit_date": "2026-11-14",
+            "commit": "a45ad6af96b1",
+            "commit_date": "2026-12-16",
             "section": "ROCm four GPUs",
-            "recheck": "Re-checked 2026-11-16: 13 commits since add no new base serving command; they add a consumer 2x24 GB Ref2VA command, ControlNet, Cache-DiT/TaylorSeer, LoRA, LiteVAE, Open-H3-Regenerate-2K and attention schedules (lossy or other tasks, all opt-in), and align vLLM-Omni with vLLM 0.33.0 (#9648)."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated); #11898 added minimax_h3_adaln_cache_mb (default 256 MiB vs ~970 MiB for 50-step schedule; added cand-adaln1024 A/B arm); other commits cover LoRA/XPU/continuation/resize modes."
           },
           "num_gpus": 4,
           "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --text-encoder-tp-size 4 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --diffusion-attention-backend FLASH_ATTN",
@@ -186,10 +186,24 @@
         },
         "cand-a2a-permute": {
           "num_gpus": 4,
-          "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --no-diffusion-compile-dynamic --ulysses-a2a-permute",
+          "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
           "extra_env": {},
-          "description": "blackwell-4gpu-static plus --ulysses-a2a-permute (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
-          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-permute`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 36.613 / 36.582 -> 34.779 / 34.764 s (-5.0% / -5.0%). sglang on the same box: 31.530 s. Promoted as b300-4gpu-static-a2a."
+          "description": "blackwell-4gpu-static plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
+          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-backend copy_engine`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 36.613 / 36.582 -> 34.779 / 34.764 s (-5.0% / -5.0%). sglang on the same box: 31.530 s. Promoted as b300-4gpu-static-a2a."
+        },
+        "cand-adaln1024": {
+          "num_gpus": 4,
+          "serve_args": "--trust-remote-code --task-type fl2va --num-gpus 4 --usp 4 --ring 1 --vae-patch-parallel-size 4 --vae-parallel-mode tile --vae-use-tiling --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine --cache-config {\"minimax_h3_adaln_cache_mb\":1024}",
+          "extra_env": {},
+          "description": "b300-4gpu-static-a2a with exact online AdaLN cache raised from default 256 MiB to 1024 MiB (vllm-omni #11898, fits all 50 timesteps ~970 MiB). Never selected on its own: A/B arm.",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/MiniMaxAI/MiniMax-H3.md",
+            "commit": "a45ad6af96b1",
+            "commit_date": "2026-12-16",
+            "section": "Four GPUs: throughput-oriented combined service"
+          },
+          "notes": "Derived from `b300-4gpu-static-a2a`. Round 2026-12-19 audit: vllm-omni #11898 exposes minimax_h3_adaln_cache_mb (default 256 MiB; exact cache of timestep-only AdaLN modulation vectors, always enabled by default even without weight offload). Raising to 1024 MiB fits the ~970 MiB 50-step schedule without LRU thrashing. VALIDATION PENDING (round 2026-12-19, 4xB300)."
         }
       },
       "reason": "Empirically validated 2026-08-07, first on minimax-h3-5090-2gpu-v4 (2x RTX 5090) then on 2xB200: the default (compiled) profile segfaults identically on both GPU classes 1 step into denoising (see command_profiles.default.notes) -- a confirmed hardware-independent vLLM-Omni bug, despite the recipe's own claim that torch.compile is 'not enabled by default on consumer paths.' --enforce-eager avoids that segfault, but on RTX 5090 it fails differently at startup (a diffusion worker process dies before completing its init handshake, surfaced as EOFError) and never completes a request on that GPU class. On 2xB200 the identical --enforce-eager command works cleanly and completes a correct generation -- see command_profiles.b200-2gpu for the validated numbers and the sglang comparison on the same hardware. Net: vLLM-Omni H3 support is real but fragile below the B200 class tested here; RTX 5090 has no working profile for this case in either variant."
@@ -273,10 +287,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/minimax_h3/minimax_h3_sp.json",
-            "commit": "c301bc5de71a",
-            "commit_date": "2026-10-12",
+            "commit": "c5759bed641e",
+            "commit_date": "2026-12-09",
             "section": "SP4 preset, the default of scripts/minimax_h3/run_minimax_h3_t2av_parallel.sh; served per 'Server and POST' with --model-variant fl2av",
-            "recheck": "Re-checked 2026-10-22: #1592/#1604 only dropped keys that now default to the same values (lazy_load, unload_modules, audio_sampling_rate) and made deployment config override checkpoint defaults in set_config.py; no command change."
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults; #1773/#1795 added text_encoder_tensor_parallel, use_fused_qkv_norm_rope, rope_compute_dtype=bf16 and minimax_h3_triton_rope (added as cand-sp-fused A/B arm; upstream attn_type=sage_attn2 remains excluded as lossy)."
           },
           "num_gpus": 4,
           "serve_args": "--model-variant fl2av",
@@ -291,10 +305,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/minimax_h3/minimax_h3_sp.json",
-            "commit": "c301bc5de71a",
-            "commit_date": "2026-10-12",
+            "commit": "c5759bed641e",
+            "commit_date": "2026-12-09",
             "section": "SP4 preset, the default of scripts/minimax_h3/run_minimax_h3_t2av_parallel.sh; served per 'Server and POST' with --model-variant fl2av",
-            "recheck": "Re-checked 2026-10-22: #1592/#1604 only dropped keys that now default to the same values (lazy_load, unload_modules, audio_sampling_rate) and made deployment config override checkpoint defaults in set_config.py; no command change."
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults; #1773/#1795 added text_encoder_tensor_parallel, use_fused_qkv_norm_rope, rope_compute_dtype=bf16 and minimax_h3_triton_rope (added as cand-sp-fused A/B arm; upstream attn_type=sage_attn2 remains excluded as lossy)."
           },
           "num_gpus": 4,
           "serve_args": "--model-variant fl2av",
@@ -312,10 +326,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/minimax_h3/minimax_h3_sp.json",
-            "commit": "c301bc5de71a",
-            "commit_date": "2026-10-12",
+            "commit": "c5759bed641e",
+            "commit_date": "2026-12-09",
             "section": "SP4 preset, the default of scripts/minimax_h3/run_minimax_h3_t2av_parallel.sh; served per 'Server and POST' with --model-variant fl2av",
-            "recheck": "Re-checked 2026-10-22: #1592/#1604 only dropped keys that now default to the same values (lazy_load, unload_modules, audio_sampling_rate) and made deployment config override checkpoint defaults in set_config.py; no command change."
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults; #1773/#1795 added text_encoder_tensor_parallel, use_fused_qkv_norm_rope, rope_compute_dtype=bf16 and minimax_h3_triton_rope (added as cand-sp-fused A/B arm; upstream attn_type=sage_attn2 remains excluded as lossy)."
           },
           "num_gpus": 4,
           "serve_args": "--model-variant fl2av",

@@ -1,0 +1,149 @@
+{
+  "id": "krea2_turbo_t2i_1024",
+  "model": "krea/Krea-2-Turbo",
+  "task": "text-to-image",
+  "label": "Krea-2 Turbo T2I 1024",
+  "prompt": "A red fox sitting in fresh snow during golden hour, crisp winter sunlight illuminating its fur, shallow depth of field, natural photorealistic photograph",
+  "width": 1024,
+  "height": 1024,
+  "seed": 42,
+  "num_gpus": 1,
+  "num_inference_steps": 8,
+  "guidance_scale": 1.0,
+  "request_extra": {
+    "output_format": "png"
+  },
+  "framework_request_extra": {
+    "vllm-omni": {
+      "guidance_scale": 0.0
+    }
+  },
+  "notes": "Added 2026-12-19: Krea-2 is one of the highest-volume open-weight image models on Hugging Face (Comfy-Org/Krea-2 ~6.45M 30d downloads, ~27.1M all-time; official krea/Krea-2-Turbo ~88K 30d, 2,338 likes). ONE GPU because vLLM-Omni documents single-GPU serving only ('TP / SP / CFG-Parallel are not yet wired for Krea 2', recipes/krea/Krea-2.md), ComfyUI's multi-GPU path only splits CFG branches (and Turbo runs no-CFG), and 1 GPU also aligns with RTX PRO 6000 (96 GB) and datacenter Blackwell cards. 8 steps, no CFG: SGLang follows `uncond + scale*(cond-uncond)` so no-CFG is guidance_scale=1.0 (configs/sample/krea2.py); vLLM-Omni follows Krea-2's `cond + scale*(cond-uncond)` so no-CFG is guidance_scale=0.0 (recipes/krea/Krea-2.md); ComfyUI uses ConditioningZeroOut with cfg=1.0. Gated repo (auto-approved): requires an HF token whose account accepted the Krea-2 license. ComfyUI weights come from public Comfy-Org/Krea-2 full-precision BF16 files (never the template's fp8_scaled/int8_convrot).",
+  "frameworks": {
+    "sglang": {
+      "status": "supported",
+      "num_gpus": 1,
+      "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false",
+      "extra_env": {},
+      "command_profiles": {
+        "default": {
+          "description": "Resident 1-GPU Krea-2-Turbo eager server (cookbook default with --performance-mode speed --enable-torch-compile false).",
+          "sglang_ref": "current-main",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false",
+          "notes": "Derived 2026-12-19 from docs/cookbook/diffusion/Krea/Krea-2.mdx: Krea2Pipeline, 8 steps, no CFG, ~30 GB weights fully resident on 1 GPU. Eager by policy; VALIDATION PENDING on B300."
+        },
+        "cand-bcg": {
+          "description": "default plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+          "sglang_ref": "current-main",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+          "notes": "A/B candidate for 8-step Krea-2-Turbo on B300 where per-step host launch cost can matter. VALIDATION PENDING."
+        }
+      }
+    },
+    "vllm-omni": {
+      "status": "supported",
+      "num_gpus": 1,
+      "serve_args": "",
+      "command_profiles": {
+        "blackwell-cudnn-static": {
+          "description": "Blackwell 1-GPU Krea-2-Turbo: regional torch.compile, static shapes, cuDNN exact attention.",
+          "hardware": [
+            "b200",
+            "gb200",
+            "b300",
+            "gb300"
+          ],
+          "framework_ref": "vllm-omni main b839226cdc4a + vllm==0.35.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/krea/Krea-2.md",
+            "commit": "62ebad2d7cd7",
+            "commit_date": "2026-09-25",
+            "section": "Online Serving (1x GPU)"
+          },
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "notes": "Derived 2026-12-19 from recipes/krea/Krea-2.md with Blackwell lossless defaults (--no-diffusion-compile-dynamic, CUDNN_ATTN, compile ON per harness policy; drops the recipe's --enforce-eager). VALIDATION PENDING on B300."
+        },
+        "default": {
+          "description": "vLLM-Omni 1-GPU Krea-2-Turbo with regional torch.compile on.",
+          "framework_ref": "vllm-omni main b839226cdc4a + vllm==0.35.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/krea/Krea-2.md",
+            "commit": "62ebad2d7cd7",
+            "commit_date": "2026-09-25",
+            "section": "Online Serving (1x GPU)"
+          },
+          "num_gpus": 1,
+          "serve_args": "",
+          "notes": "Derived 2026-12-19 from recipes/krea/Krea-2.md; compile ON per lossless policy (harness omits --enforce-eager). VALIDATION PENDING."
+        },
+        "cand-flashinfer": {
+          "description": "Blackwell 1-GPU with FLASHINFER_ATTN in place of CUDNN_ATTN. Never selected on its own: A/B arm.",
+          "framework_ref": "vllm-omni main b839226cdc4a + vllm==0.35.0",
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/krea/Krea-2.md",
+            "commit": "62ebad2d7cd7",
+            "commit_date": "2026-09-25",
+            "section": "Online Serving (1x GPU)"
+          },
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "FLASHINFER_ATTN"
+          },
+          "notes": "A/B candidate comparing FlashInfer vs cuDNN attention on 1xB300 (FlashInfer beat cuDNN on Z-Image and FLUX.3). VALIDATION PENDING."
+        }
+      }
+    },
+    "lightx2v": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Krea-2 runner or config exists in LightX2V."
+    },
+    "trtllm-visual": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Krea-2 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
+    },
+    "comfyui": {
+      "status": "supported",
+      "num_gpus": 1,
+      "serve_args": "--gpu-only",
+      "comfyui": {
+        "workflow": "krea2_turbo_t2i.json",
+        "models": {
+          "diffusion_models/krea2_turbo_bf16.safetensors": "Comfy-Org/Krea-2:diffusion_models/krea2_turbo_bf16.safetensors",
+          "text_encoders/qwen3vl_4b_bf16.safetensors": "Comfy-Org/Krea-2:text_encoders/qwen3vl_4b_bf16.safetensors",
+          "vae/qwen_image_vae.safetensors": "Comfy-Org/Krea-2:vae/qwen_image_vae.safetensors"
+        },
+        "compile": true
+      },
+      "command_profiles": {
+        "default": {
+          "description": "ComfyUI master, 1 GPU, full-precision BF16 Krea-2 Turbo workflow compiled with TorchCompileModel and --gpu-only.",
+          "framework_ref": "ComfyUI master 3345662d7ab1",
+          "upstream_recipe": {
+            "repo": "Comfy-Org/workflow_templates",
+            "path": "templates/image_krea2_turbo_t2i.json",
+            "commit": "eabca39e45ea",
+            "commit_date": "2026-12-10",
+            "section": "Text to Image (Krea-2 Turbo) subgraph"
+          },
+          "num_gpus": 1,
+          "serve_args": "--gpu-only",
+          "notes": "Flattened from official Comfy-Org/workflow_templates templates/image_krea2_turbo_t2i.json (prompt enhancer and LoRA branches omitted; UNETLoader/CLIPLoader swapped from fp8_scaled to Comfy-Org/Krea-2 full-precision BF16 weights). KSampler euler/simple, 8 steps, cfg=1.0, ConditioningZeroOut negative. --gpu-only avoids dynamic VRAM conflict with TorchCompileModel. VALIDATION PENDING on B300."
+        }
+      }
+    },
+    "fastvideo": {
+      "status": "unsupported",
+      "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Krea-2 pipeline exists in FastVideo."
+    }
+  }
+}

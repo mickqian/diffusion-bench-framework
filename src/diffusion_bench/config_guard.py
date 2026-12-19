@@ -119,6 +119,7 @@ PROFILE_RUNTIME_KEYS = frozenset({
     "serve_args", "num_gpus", "extra_env", "benchmark", "model", "model_path",
     "lightx2v_config", "server_bin", "use_omni_arg", "required_help_args",
     "http_server", "http_request", "comfyui", "visual_gen_args", "request_extra",
+    "realtime_video", "vllm_omni_deploy_config",
 })
 
 

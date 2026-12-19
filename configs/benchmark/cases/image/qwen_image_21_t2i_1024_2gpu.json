@@ -89,11 +89,11 @@
       "command_profiles": {
         "b300-usp2-static-a2a": {
           "num_gpus": 2,
-          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-permute",
+          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "B300: blackwell-cudnn-static plus --ulysses-a2a-permute (copy-engine Ulysses exchange, vllm-omni #9922).",
+          "description": "B300: blackwell-cudnn-static plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange, vllm-omni #9922).",
           "notes": "Promoted from cand-a2a-permute. Measured on one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849 on vllm 0.33.0, single_e2e medians, a fresh server per arm). Two rounds: 1.435 / 1.426 -> 1.385 / 1.395 s (-3.5% / -2.2%). sglang on the same box: 1.311 s. B300 only: the other Blackwell hosts keep their profile until they are measured.",
           "hardware": [
             "b300"
@@ -116,10 +116,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           }
         },
         "default": {
@@ -128,10 +128,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 2,
           "serve_args": "--usp 2",
@@ -149,10 +149,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 2,
           "serve_args": "--usp 2",
@@ -180,38 +180,38 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Audit 2026-10-23 (image finding 2): the pinned recipe's measured multi-GPU path for Qwen-Image-2.1 is TP (recipes/Qwen/Qwen-Image-2.1.md: H200 TP1 7.30 / TP2 4.89 / TP4 5.12 s; features matrix SP ❓, TP ✅), never measured here; sglang's own TP2 beat its Ulysses-2 by 17% on this box. cuDNN attention and static compile kept. VALIDATION PENDING (wave 4, 4xB300)."
         },
         "cand-usp2-permute": {
           "description": "Ulysses 2 with the permute-free symmetric-memory all-to-all (does not change the attention math). Never selected on its own: A/B arm.",
           "num_gpus": 2,
-          "serve_args": "--usp 2 --ulysses-a2a-permute --no-diffusion-compile-dynamic",
+          "serve_args": "--usp 2 --ulysses-a2a-backend copy_engine --no-diffusion-compile-dynamic",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
-          "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Audit 2026-10-23 (image finding 2): recipes/Qwen/Qwen-Image-2.1.md documents --ulysses-a2a-permute for the Ulysses path; never measured here. cuDNN attention and static compile kept. VALIDATION PENDING (wave 4, 4xB300)."
+          "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Audit 2026-10-23 (image finding 2): recipes/Qwen/Qwen-Image-2.1.md documents --ulysses-a2a-backend copy_engine for the Ulysses path; never measured here. cuDNN attention and static compile kept. VALIDATION PENDING (wave 4, 4xB300)."
         },
         "cand-a2a-permute": {
           "num_gpus": 2,
-          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-permute",
+          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "blackwell-cudnn-static plus --ulysses-a2a-permute (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
-          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-permute`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 1.435 / 1.426 -> 1.385 / 1.395 s (-3.5% / -2.2%). sglang on the same box: 1.311 s. Promoted as b300-usp2-static-a2a."
+          "description": "blackwell-cudnn-static plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
+          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-backend copy_engine`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 1.435 / 1.426 -> 1.385 / 1.395 s (-3.5% / -2.2%). sglang on the same box: 1.311 s. Promoted as b300-usp2-static-a2a."
         },
         "cand-tetp2": {
           "num_gpus": 2,
@@ -221,6 +221,38 @@
           },
           "description": "blackwell-cudnn-static plus --text-encoder-tp-size 2 (text encoder sharded across the two DiT ranks, #9438). Never selected on its own: A/B arm.",
           "notes": "vLLM-Omni's text-encoder tensor parallelism (docs/user_guide/diffusion/parallelism/tensor_parallel.md) is off by default (text_encoder_tp_size 1) and documented for the Qwen-Image family and MiniMax-H3; its example pairs it with --tensor-parallel-size, this profile's DiT runs --usp 2. Round 1, one 4xB300 box, 2026-11-19: blackwell-cudnn-static 1.424 s, cand-tetp2 1.434 s. No gain. Not promoted."
+        },
+        "cand-persistent-decode": {
+          "description": "b300-usp2-static-a2a plus --cuda-graph-persistent-decode (vllm-omni #10266). Never selected on its own: A/B arm.",
+          "num_gpus": 2,
+          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine --cuda-graph-persistent-decode",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Derived from `b300-usp2-static-a2a` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+        },
+        "cand-a2a-nccl": {
+          "description": "b300-usp2-static-a2a with --ulysses-a2a-backend nccl (vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses). Never selected on its own: A/B arm.",
+          "num_gpus": 2,
+          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend nccl",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Derived from `b300-usp2-static-a2a`. Round 2026-12-19 audit: vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses; A/B against copy_engine on B300. VALIDATION PENDING (round 2026-12-19, 4xB300)."
         }
       }
     },
