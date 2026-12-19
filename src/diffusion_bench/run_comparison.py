@@ -3179,7 +3179,11 @@ def run_single_request(
             )
             print(f"  Server-side perf dump {perf_dump_note}")
         else:
-            perf_dump_path = os.path.join(str(log_dir), f"perf_{case['id']}_measured.json")
+            # SGLang validates that perf_dump_path stays within the server's
+            # output directory (`outputs/` relative to cwd).
+            perf_dir = Path("outputs") / "_bench_perf"
+            perf_dir.mkdir(parents=True, exist_ok=True)
+            perf_dump_path = os.path.join("outputs", "_bench_perf", f"perf_{case['id']}_measured.json")
             if os.path.exists(perf_dump_path):
                 os.remove(perf_dump_path)
             print("  Sending one unmeasured request for the server-side breakdown...")
@@ -3208,6 +3212,9 @@ def run_single_request(
             except Exception as e:
                 perf_dump_note = f"failed: {e}"
                 print(f"  Server-side perf dump {perf_dump_note}")
+            finally:
+                if os.path.exists(perf_dump_path):
+                    os.remove(perf_dump_path)
     result["latency_s"] = round(median_client, 3)
     metrics = {
         "client_latency_s": round(median_client, 3),
