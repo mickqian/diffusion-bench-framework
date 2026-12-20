@@ -1684,7 +1684,7 @@
       }
       .bnx-spec { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
       .bnx-bars { display: grid; gap: 11px; }
-      .bnx-brow { display: grid; grid-template-columns: 112px 1fr 80px; align-items: center; gap: 18px; }
+      .bnx-brow { display: grid; grid-template-columns: 112px 1fr 80px 112px; align-items: center; gap: 16px; }
       .bnx-fw { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bnx-brow.win .bnx-fw { color: var(--ink); }
       .bnx-gpus { display: block; font-size: 10.5px; line-height: 1.2; color: var(--faint); }
@@ -1700,12 +1700,16 @@
       .bnx-row.seen .bnx-track i { transform: scaleX(1); }
       .bnx-val { text-align: right; font-size: 15px; color: var(--body); white-space: nowrap; font-variant-numeric: tabular-nums; }
       .bnx-val .u { color: var(--faint); font-size: 11.5px; margin-left: 1px; }
+      .bnx-tco { text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .bnx-brow.win .bnx-tco { color: var(--ink); font-weight: 500; }
       .bnx-brow.win .bnx-val { color: var(--ink); font-weight: 500; }
       .bnx-brow.win .bnx-val::after {
         content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 99px;
         background: var(--accent-strong); margin-left: 7px; vertical-align: 2px;
       }
-      .bnx-na { grid-column: 2 / 4; display: flex; align-items: center; gap: 10px; cursor: help; }
+      .bnx-na { grid-column: 2 / 5; display: flex; align-items: center; gap: 10px; cursor: help; }
+      .tco-primary { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+      .tco-sub { display: block; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
       .bnx-dash { flex: 1; border-top: 1px dotted var(--hair); }
       .bnx-chip { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
 
@@ -1725,6 +1729,8 @@
       @media (max-width: 620px) {
         .bnx-rowhead { flex-direction: column; gap: 4px; }
         .bnx-brow { grid-template-columns: 84px 1fr 64px; gap: 12px; }
+        .bnx-tco { display: none; }
+        .bnx-na { grid-column: 2 / 4; }
         .bnx-st { grid-template-columns: 14px 1fr auto; }
         .bnx-st .bnx-m:last-child { display: none; }
       }
@@ -3076,6 +3082,121 @@
         cell ? Number(cell.client_latency_s ?? cell.latency_s) : NaN;
       const cellOk = (cell) => !!cell && (!cell.status || cell.status === "ok");
 
+      // Reference $/GPU-hr rates mirroring configs/benchmark/gpu_pricing.json.
+      // Used as fallback for historical sections published before tco_pricing existed.
+      const GPU_PRICING_USD_HR = {
+        gb300: 6.0,
+        b300: 5.5,
+        gb200: 5.0,
+        b200: 4.5,
+        mi355x: 4.2,
+        mi350x: 3.6,
+        h200: 3.5,
+        h100: 2.8,
+        mi300x: 2.2,
+        rtxpro6000: 1.8,
+        rtx5090: 0.9,
+        rtx4090: 0.6,
+        gb10: 0.5,
+      };
+      const GPU_FAMILY_MATCHERS = [
+        ["gb300", /\bgb300\b/i],
+        ["b300", /\bb300\b/i],
+        ["gb200", /\bgb200\b/i],
+        ["b200", /\bb200\b/i],
+        ["mi355x", /\bmi355x\b/i],
+        ["mi350x", /\bmi350x\b/i],
+        ["mi300x", /\bmi300x\b/i],
+        ["h200", /\bh200\b/i],
+        ["h100", /\bh100\b/i],
+        ["rtxpro6000", /\brtx\s*pro\s*6000\b/i],
+        ["rtx5090", /\brtx\s*5090\b/i],
+        ["rtx4090", /\brtx\s*4090\b/i],
+        ["gb10", /\bgb10\b/i],
+      ];
+
+      function resolveGpuHourlyUsd(gpuLabel, tcoPricing) {
+        if (tcoPricing && Number.isFinite(Number(tcoPricing.gpu_hourly_usd)) && Number(tcoPricing.gpu_hourly_usd) > 0) {
+          return Number(tcoPricing.gpu_hourly_usd);
+        }
+        const text = String(gpuLabel || "");
+        for (const [family, re] of GPU_FAMILY_MATCHERS) {
+          if (re.test(text)) return GPU_PRICING_USD_HR[family] ?? null;
+        }
+        return null;
+      }
+
+      function rowModalityDuration(row) {
+        if (row.modality === "video" && Number.isFinite(Number(row.video_duration_s)) && Number(row.video_duration_s) > 0) {
+          return { modality: "video", duration_s: Number(row.video_duration_s) };
+        }
+        if (row.modality === "image") {
+          return { modality: "image", duration_s: null };
+        }
+        const details = String(row.details || "");
+        const fm = details.match(/x(\d+)f\b/i);
+        if (fm) {
+          const frames = Number(fm[1]);
+          const cid = String(row.case_id || row.case || "").toLowerCase();
+          const fps = cid.includes("wan") ? 16 : 24;
+          return { modality: "video", duration_s: frames / fps };
+        }
+        const title = `${row.case_id || ""} ${row.case || ""}`.toLowerCase();
+        if (/\b(t2v|i2v|t2va|ref2va|video)\b/.test(title)) {
+          return { modality: "video", duration_s: 5.0 };
+        }
+        return { modality: "image", duration_s: null };
+      }
+
+      function cellTcoMetric(cell, row, gpuLabel, isTput, tcoPricing) {
+        if (!cell || (cell.status && cell.status !== "ok")) return null;
+        const { modality, duration_s } = rowModalityDuration(row);
+        if (modality === "video" && Number.isFinite(Number(cell.usd_per_video_min))) {
+          return { value: Number(cell.usd_per_video_min), unit: "$/vid-min", longUnit: "$/video-min", modality };
+        }
+        if (modality === "image" && Number.isFinite(Number(cell.usd_per_1k_images))) {
+          return { value: Number(cell.usd_per_1k_images), unit: "$/1K imgs", longUnit: "$/1K images", modality };
+        }
+        const hourly = resolveGpuHourlyUsd(gpuLabel, tcoPricing);
+        const gpus = Number(cell.gpus || parseInt(row.gpus, 10) || 0);
+        if (!hourly || !gpus) return null;
+        const secPerItem = isTput
+          ? (Number(cell.qps) > 0 ? 1 / Number(cell.qps) : NaN)
+          : cellLatency(cell);
+        if (!Number.isFinite(secPerItem) || secPerItem <= 0) return null;
+        const usdPerItem = ((gpus * hourly) / 3600) * secPerItem;
+        if (modality === "video" && duration_s > 0) {
+          return { value: usdPerItem * (60 / duration_s), unit: "$/vid-min", longUnit: "$/video-min", modality };
+        }
+        return { value: usdPerItem * 1000, unit: "$/1K imgs", longUnit: "$/1K images", modality };
+      }
+
+      function formatTcoShort(tco) {
+        if (!tco || !Number.isFinite(tco.value)) return "";
+        const v = tco.value;
+        const num = v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
+        return `$${num} ${tco.unit.replace("$/", "/")}`;
+      }
+
+      function rowTcoSummaryHtml(row, gpuLabel, isTput, tcoPricing, fwKeys) {
+        const sglTco = cellTcoMetric(rowCell(row, "sglang"), row, gpuLabel, isTput, tcoPricing);
+        const compTcos = (fwKeys || FRAMEWORK_RANK)
+          .filter((k) => k !== "sglang")
+          .map((k) => cellTcoMetric(rowCell(row, k), row, gpuLabel, isTput, tcoPricing))
+          .filter((t) => t && Number.isFinite(t.value));
+        const bestComp = compTcos.length
+          ? compTcos.reduce((a, b) => (b.value < a.value ? b : a))
+          : null;
+        if (!sglTco && !bestComp) return `<span class="tco-sub">—</span>`;
+        const primary = sglTco
+          ? `<span class="tco-primary">${escapeHtml(formatTcoShort(sglTco))}</span>`
+          : `<span class="tco-primary">${escapeHtml(formatTcoShort(bestComp))}</span>`;
+        const sub = sglTco && bestComp
+          ? `<span class="tco-sub">next-best ${escapeHtml(formatTcoShort(bestComp))}</span>`
+          : `<span class="tco-sub">${escapeHtml((sglTco || bestComp).longUnit)}</span>`;
+        return primary + sub;
+      }
+
       function rowMaxLatency(row) {
         return Math.max(
           0,
@@ -3092,6 +3213,14 @@
             label: fw.label,
             sort: (r) => (cellOk(rowCell(r, fw.key)) ? cellLatency(rowCell(r, fw.key)) : Infinity),
           })),
+          {
+            key: "tco",
+            label: "TCO ($/vid-min · $/1K)",
+            sort: (r) => {
+              const t = cellTcoMetric(rowCell(r, "sglang"), r, benchData?.hardware?.label, false, benchData?.tco_pricing);
+              return t ? t.value : Infinity;
+            },
+          },
           { key: "speedup", label: "Fastest", sort: (r) => parseFloat(r.winner_speedup) || 0 },
         ];
       }
@@ -3309,6 +3438,13 @@
                   row.winner_speedup ? ` · ${escapeHtml(row.winner_speedup)}` : ""
                 }</span>`
               : `<span class="winner muted">—</span>`;
+            const tcoHtml = rowTcoSummaryHtml(
+              row,
+              benchData?.hardware?.label,
+              false,
+              benchData?.tco_pricing,
+              benchFrameworks.map((fw) => fw.key)
+            );
             return `
               <tr data-row-index="${index}">
                 <td>
@@ -3318,6 +3454,7 @@
                 </td>
                 <td>${escapeHtml(row.gpus)}</td>
                 ${fwCells}
+                <td>${tcoHtml}</td>
                 <td>${winner}</td>
               </tr>
             `;
@@ -3486,13 +3623,14 @@
         `;
       }
 
-      function historyMetricCell(cell, mode, ratioKey = "ratio_to_sglang", kind = "neutral") {
+      function historyMetricCell(cell, mode, ratioKey = "ratio_to_sglang", kind = "neutral", tco = null) {
         if (!cell || cell.status !== "ok") return historyStatusCell(cell);
 
         const main =
           mode === "throughput"
             ? formatQps(cell.qps)
             : formatSeconds(cell.latency_s);
+        const tcoLine = tco ? formatTcoShort(tco) : "";
         const latencyLine =
           mode === "throughput"
             ? `p50 ${formatSeconds(cell.p50_s)} · p99 ${formatSeconds(cell.p99_s)}`
@@ -3529,6 +3667,7 @@
         return `
           <div class="metric">
             <span class="latency">${main}</span>
+            ${tcoLine ? `<span class="cell-meta">${escapeHtml(tcoLine)}</span>` : ""}
             ${latencyLine ? `<span class="cell-meta">${escapeHtml(latencyLine)}</span>` : ""}
             <span class="cell-meta">${escapeHtml(gpuLine)}</span>
             ${compileLine ? `<span class="cell-meta">${escapeHtml(compileLine)}</span>` : ""}
@@ -3566,11 +3705,11 @@
           .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
       }
 
-      // "4x NVIDIA B200 183GB" -> "4xB200"; capacity and vendor carry no meaning
-      // in a tab strip
+      // "4x NVIDIA B200 183GB" -> "4×B200"; "8x AMD Instinct MI355X 288GB" -> "8×MI355X";
+      // "1x NVIDIA RTX PRO 6000 Blackwell" -> "1×RTX PRO 6000"
       function shortGpu(gpu) {
-        const m = String(gpu || "").match(/(?:(\d+)\s*x\s*)?(?:NVIDIA\s+)?(?:GeForce\s+)?(RTX\s*\d{4}|[A-Z]{1,2}\d{3,4})/i);
-        return m ? (m[1] ? m[1] + "\u00d7" : "") + m[2].toUpperCase() : "";
+        const m = String(gpu || "").match(/(?:(\d+)\s*x\s*)?(?:(?:NVIDIA|AMD)\s+)?(?:Instinct\s+|GeForce\s+)?(RTX\s+(?:PRO\s+)?\d{4}|MI\d{3}X|[A-Z]{1,2}\d{3,4})/i);
+        return m ? (m[1] ? m[1] + "\u00d7" : "") + m[2].replace(/\s+/g, " ").toUpperCase() : "";
       }
 
       // Tabs are date-first and uniformly shaped so the strip reads as a
@@ -3633,6 +3772,7 @@
           <tr>
             <th>Case</th>
             ${fwCols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}
+            <th>TCO ($/vid-min · $/1K)</th>
             <th>Fastest</th>
           </tr>
         `;
@@ -3667,20 +3807,32 @@
 
       function renderStandardHistoryRows(section) {
         const { cols } = historyFrameworksFor(section);
+        const isTput = section.mode === "throughput";
         standardHistoryHead(cols);
         document.getElementById("historyRows").innerHTML = section.rows
           .map((row) => {
             const cells = cols
               .map(
-                (c) =>
-                  `<td>${historyMetricCell(
-                    (row.cells || {})[c.key],
+                (c) => {
+                  const cell = (row.cells || {})[c.key];
+                  const tco = cellTcoMetric(cell, row, section.gpu, isTput, section.tco_pricing);
+                  return `<td>${historyMetricCell(
+                    cell,
                     section.mode,
                     "ratio_to_sglang",
-                    c.bar
-                  )}</td>`
+                    c.bar,
+                    tco
+                  )}</td>`;
+                }
               )
               .join("");
+            const tcoSummary = rowTcoSummaryHtml(
+              row,
+              section.gpu,
+              isTput,
+              section.tco_pricing,
+              cols.map((c) => c.key)
+            );
             return `
               <tr>
                 <td>
@@ -3688,6 +3840,7 @@
                   <span class="case-detail">${escapeHtml(row.details)}</span>
                 </td>
                 ${cells}
+                <td>${tcoSummary}</td>
                 <td>${historyWinner(row)}</td>
               </tr>
             `;
@@ -4026,9 +4179,11 @@
             // a bar measured on a different GPU count than SGLang's says so
             const gpuTag = c.gpus && sglGpus && c.gpus !== sglGpus
               ? `<small class="bnx-gpus">${c.gpus} GPU${c.gpus > 1 ? "s" : ""}</small>` : "";
+            const tco = cellTcoMetric(c, row, section.gpu, isTput, section.tco_pricing);
+            const tcoHtml = `<span class="bnx-tco">${tco ? escapeHtml(formatTcoShort(tco)) : ""}</span>`;
             return `<div class="bnx-brow${win ? " win" : ""}"><span class="bnx-fw">${BNX_SHORT[k]}${gpuTag}</span>`
               + `<span class="bnx-track"><i style="width:${w.toFixed(1)}%;background:${BNX_COLOR[k]};--grow:${grow.toFixed(2)}s"></i></span>`
-              + `<span class="bnx-val">${fmt(V)}<span class="u">${unit}</span></span></div>`;
+              + `<span class="bnx-val">${fmt(V)}<span class="u">${unit}</span></span>${tcoHtml}</div>`;
           }).join("");
           const sample = row.sample || (row.cells && row.cells.sglang && row.cells.sglang.sample);
           return `<div class="bnx-row"><div class="bnx-rowhead">`
@@ -4062,9 +4217,13 @@
             + `<div class="bnx-m"><div class="bnx-mv">${m1.v}</div><div class="bnx-ml">${m1.l}</div></div>`
             + `<div class="bnx-m"><div class="bnx-mv">${wins}</div><div class="bnx-ml">${isTput ? "top QPS" : "fastest"}</div></div></div>`;
         }).join("");
-        const metricNote = isTput
+        const hourlyRate = resolveGpuHourlyUsd(section.gpu, section.tco_pricing);
+        const tcoNote = hourlyRate
+          ? ` Right column shows TCO at $${hourlyRate.toFixed(2)}/GPU-hr ($/vid-min for video, $/1K imgs for image).`
+          : "";
+        const metricNote = (isTput
           ? "Bar length ∝ QPS — longer is faster; highest QPS wins. Bars fill in measured proportion: the fastest lands first."
-          : "Bar length ∝ latency — shorter is faster; lowest latency wins. Bars fill in measured proportion: the fastest lands first.";
+          : "Bar length ∝ latency — shorter is faster; lowest latency wins. Bars fill in measured proportion: the fastest lands first.") + tcoNote;
         return `<div class="bnx-metricnote">${metricNote}</div>`
           + `<div class="bnx-ledger">${rowsHtml}</div>`
           + `<div class="bnx-standlabel">Standings · across the cases each framework could serve</div>`
