@@ -1,0 +1,65 @@
+# 2026-12-19 round B300 candidate A/B wave (4x NVIDIA B300, b300r1219).
+# Every arm runs a fresh server under scripts/gpu_job_lock.sh; fast image pairs run 2 interleaved
+# mirrored rounds (A B | B A), and slow MiniMax-H3 pairs run 1 screening round first (promote only
+# after mirrored confirmation).
+#   DBF_STATE_DIR=/scratch/r1219 PLAN=scripts/plan_b300_ab_20261219.txt PLAN_TAG=ab1219 \
+#     bash scripts/run_plan_ab.sh
+
+# 1) FLUX.3 Klein Base (2 GPU) — SGLang Target #1 check (dynamic_cudnn_sdpa vs FA4 vs FA4+BCG)
+f-s-def-r1 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 default
+f-s-fa-r1 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa
+f-s-fabcg-r1 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa-bcg
+f-s-fabcg-r2 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa-bcg
+f-s-fa-r2 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa
+f-s-def-r2 sglang flux3_klein_base_t2i_1024 single_e2e 0,1 default
+
+# 2) FLUX.3 Klein Base (2 GPU) — TRT-LLM 1.4.0rc7 fairness check (VANILLA vs FA4)
+f-t-def-r1 trtllm-visual flux3_klein_base_t2i_1024 single_e2e 0,1 default
+f-t-fa4-r1 trtllm-visual flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa4
+f-t-fa4-r2 trtllm-visual flux3_klein_base_t2i_1024 single_e2e 0,1 cand-fa4
+f-t-def-r2 trtllm-visual flux3_klein_base_t2i_1024 single_e2e 0,1 default
+
+# 3) Qwen-Image-2.1 2-GPU — vLLM-Omni #12374 (copy_engine vs nccl) & #10266 (persistent-decode)
+q2-v-ce-r1 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 b300-usp2-static-a2a
+q2-v-nccl-r1 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl
+q2-v-pd-r1 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-persistent-decode
+q2-v-pd-r2 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-persistent-decode
+q2-v-nccl-r2 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl
+q2-v-ce-r2 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 b300-usp2-static-a2a
+
+# 4) Qwen-Image-2.1 2-GPU — SGLang #57570 (TP2 eager vs TP2 BCG)
+q2-s-tp2-r1 sglang qwen_image_21_t2i_1024_2gpu single_e2e 0,1 gb300-2gpu-tp2
+q2-s-bcg-r1 sglang qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-bcg
+q2-s-bcg-r2 sglang qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-bcg
+q2-s-tp2-r2 sglang qwen_image_21_t2i_1024_2gpu single_e2e 0,1 gb300-2gpu-tp2
+
+# 5) Qwen-Image-2.1 1-GPU — vLLM-Omni #10266 & SGLang #57570 BCG
+q1-v-def-r1 vllm-omni qwen_image_21_t2i_1024 single_e2e 0 blackwell-cudnn-static
+q1-v-pd-r1 vllm-omni qwen_image_21_t2i_1024 single_e2e 0 cand-persistent-decode
+q1-v-pd-r2 vllm-omni qwen_image_21_t2i_1024 single_e2e 0 cand-persistent-decode
+q1-v-def-r2 vllm-omni qwen_image_21_t2i_1024 single_e2e 0 blackwell-cudnn-static
+q1-s-def-r1 sglang qwen_image_21_t2i_1024 single_e2e 0 b300-1gpu-resident-fa-async-save
+q1-s-bcg-r1 sglang qwen_image_21_t2i_1024 single_e2e 0 cand-bcg
+q1-s-bcg-r2 sglang qwen_image_21_t2i_1024 single_e2e 0 cand-bcg
+q1-s-def-r2 sglang qwen_image_21_t2i_1024 single_e2e 0 b300-1gpu-resident-fa-async-save
+
+# 6) Krea-2-Turbo 1-GPU — first-time B300 tuning for both SGLang and vLLM-Omni
+k-s-def-r1 sglang krea2_turbo_t2i_1024 single_e2e 0 default
+k-s-fa-r1 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-fa
+k-s-bcg-r1 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-bcg
+k-s-fabcg-r1 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-fa-bcg
+k-s-fabcg-r2 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-fa-bcg
+k-s-bcg-r2 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-bcg
+k-s-fa-r2 sglang krea2_turbo_t2i_1024 single_e2e 0 cand-fa
+k-s-def-r2 sglang krea2_turbo_t2i_1024 single_e2e 0 default
+k-v-cudnn-r1 vllm-omni krea2_turbo_t2i_1024 single_e2e 0 blackwell-cudnn-static
+k-v-fi-r1 vllm-omni krea2_turbo_t2i_1024 single_e2e 0 cand-flashinfer
+k-v-fi-r2 vllm-omni krea2_turbo_t2i_1024 single_e2e 0 cand-flashinfer
+k-v-cudnn-r2 vllm-omni krea2_turbo_t2i_1024 single_e2e 0 blackwell-cudnn-static
+
+# 7) MiniMax-H3 2-GPU — screening round for exact online AdaLN caches & SGLang FA4
+h3-s-base-r1 sglang minimax_h3_t2va_5s single_e2e 0,1 b300-noexp
+h3-s-fa4-r1 sglang minimax_h3_t2va_5s single_e2e 0,1 cand-fa4attn-noexp
+h3-s-adaln-r1 sglang minimax_h3_t2va_5s single_e2e 0,1 cand-adaln-online
+h3-v-base-r1 vllm-omni minimax_h3_t2va_5s single_e2e 0,1 b300-2gpu-usp2-static-a2a
+h3-v-adaln-r1 vllm-omni minimax_h3_t2va_5s single_e2e 0,1 cand-adaln1024

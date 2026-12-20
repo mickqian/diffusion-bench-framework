@@ -143,6 +143,28 @@
           },
           "description": "Throughput-only: b300-noexp with --ulysses-degree 2 replaced by --dp-size 2 (one replica per GPU, no Ulysses).",
           "notes": "No `hardware` key and no hardware token in the name on purpose (selection also matches profile names by substring): auto-selection keeps b300-noexp for single_e2e (one request on one GPU takes ~116.5 s against 62.6 s under U2), and the round's throughput invocation selects this profile explicitly (SGLANG_BENCH_SGLANG_PROFILE=dp2-throughput). A/B 2026-10-30 on b300final (4xB300, harness throughput, 4 requests at concurrency 2, fresh server per arm): U2 250.578/250.570 s, DP2 238.571/238.585/238.569/238.564 s (-4.8%). Output: MP4 md5-identical to a warm 1-GPU no-SP server for the same request, on either GPU; U2 differs from both (existing SP numerics). sglang's server warmup reaches only replica 0 (round-robin), and a process's first real request differs in its audio bits (cold path, also on 1 GPU with --warmup-mode off); the harness warmups reach both replicas, so measured requests are warm. Fairness: vLLM-Omni has native replica-DP (replica2-throughput below, 250.5 s); TensorRT-LLM 1.4.0rc1 VisualGen has no data-parallel or replica option (visual_gen/args.py ParallelConfig), so its cell stays blackwell-omp8 (269.6 s)."
+        },
+        "cand-fa4attn-noexp": {
+          "description": "b300-noexp plus --attention-backend fa (Blackwell FA4) with plain CUDA allocator segments. Never selected on its own: A/B arm.",
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --model-variant fl2va --ulysses-degree 2 --performance-mode speed --enable-torch-compile false --attention-backend fa",
+          "policy_exception": "Same correctness exception as the default profile (checked 2026-08-07): MiniMax-H3's torch.compile path changes numerical output per the sglang cookbook, so it is excluded regardless of hardware.",
+          "extra_env": {
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "notes": "Round 2026-12-19 A/B: unlike legacy cand-fa4attn, keeps expandable_segments:False so IPC all-to-all stays active while comparing Blackwell FA4 against dynamic_cudnn_sdpa. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+        },
+        "cand-adaln-online": {
+          "description": "b300-noexp plus --minimax-h3-adaln-online true (exact online AdaLN plan cache, counterpart of vLLM-Omni #11898). Never selected on its own: A/B arm.",
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --model-variant fl2va --ulysses-degree 2 --performance-mode speed --enable-torch-compile false --minimax-h3-adaln-online true",
+          "policy_exception": "Same correctness exception as the default profile (checked 2026-08-07): MiniMax-H3's torch.compile path changes numerical output per the sglang cookbook, so it is excluded regardless of hardware.",
+          "extra_env": {
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+          },
+          "notes": "Round 2026-12-19 A/B: tests SGLang's exact online AdaLN cache (skips per-step reads of 24.2 GiB adaln_proj weights on warm schedules; exact fp32 timestep bit-pattern keying) alongside vLLM-Omni's cand-adaln1024 (#11898). VALIDATION PENDING (round 2026-12-19, 4xB300)."
         }
       }
     },

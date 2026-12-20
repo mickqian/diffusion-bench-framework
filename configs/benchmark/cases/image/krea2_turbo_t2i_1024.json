@@ -39,6 +39,20 @@
           "num_gpus": 1,
           "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
           "notes": "A/B candidate for 8-step Krea-2-Turbo on B300 where per-step host launch cost can matter. VALIDATION PENDING."
+        },
+        "cand-fa": {
+          "description": "default plus --attention-backend fa (Blackwell FA4) in place of dynamic_cudnn_sdpa. Never selected on its own: A/B arm.",
+          "sglang_ref": "current-main",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa",
+          "notes": "Round 2026-12-19 A/B: tests Blackwell FA4 vs auto dynamic_cudnn_sdpa on 8-step Krea-2-Turbo. VALIDATION PENDING."
+        },
+        "cand-fa-bcg": {
+          "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+          "sglang_ref": "current-main",
+          "num_gpus": 1,
+          "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+          "notes": "Round 2026-12-19 A/B: combines Blackwell FA4 and breakable CUDA graphs on 8-step Krea-2-Turbo. VALIDATION PENDING."
         }
       }
     },

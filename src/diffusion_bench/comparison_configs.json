@@ -87,6 +87,20 @@
                             "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --enable-breakable-cuda-graph true --encoder-parallel dp",
                             "description": "default plus the breakable CUDA graph and --encoder-parallel dp. Never selected on its own: A/B arm.",
                             "notes": "Measured on one 4xB300 box, 2026-11-18 (main 9fbab1f6ed, mirrored): default 2.047 / 2.049; cand-bcg 2.051 (the host loop drops from 1.82 to 1.62 s and the request does not move: GPU-bound); cand-encdp 2.046 (--encoder-parallel dp does not reach FLUX.3's text stage); cand-bcg-encdp 2.050 / 2.048. Not promoted. What did move the cell is in sgl-project/sglang#51380 (static streams under CFG parallel), #51387 (SwiGLU kernel) and #51406 (serial VAE decode): 2.047 -> 1.902-1.906 s with #51318."
+                        },
+                        "cand-fa": {
+                            "sglang_ref": "current-main",
+                            "num_gpus": 2,
+                            "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa",
+                            "description": "default plus --attention-backend fa (Blackwell FA4, matching sglang's FLUX.3 cookbook datacenter preset). Never selected on its own: A/B arm.",
+                            "notes": "Round 2026-12-19 A/B: default ran dynamic_cudnn_sdpa (1.909 s, denoise 1.700 s) against vLLM-Omni's FLASHINFER_ATTN cute-dsl (1.867 s). sglang's FLUX.3 cookbook emits --attention-backend fa on datacenter GPUs (GB300/B300/H200). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                        },
+                        "cand-fa-bcg": {
+                            "sglang_ref": "current-main",
+                            "num_gpus": 2,
+                            "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+                            "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+                            "notes": "Round 2026-12-19 A/B: pairs Blackwell FA4 with breakable CUDA graphs at 1024x1024 after #51380/#51387/#51406 cut eager latency. VALIDATION PENDING (round 2026-12-19, 4xB300)."
                         }
                     }
                 },
@@ -2047,6 +2061,20 @@
                             "num_gpus": 1,
                             "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
                             "notes": "A/B candidate for 8-step Krea-2-Turbo on B300 where per-step host launch cost can matter. VALIDATION PENDING."
+                        },
+                        "cand-fa": {
+                            "description": "default plus --attention-backend fa (Blackwell FA4) in place of dynamic_cudnn_sdpa. Never selected on its own: A/B arm.",
+                            "sglang_ref": "current-main",
+                            "num_gpus": 1,
+                            "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa",
+                            "notes": "Round 2026-12-19 A/B: tests Blackwell FA4 vs auto dynamic_cudnn_sdpa on 8-step Krea-2-Turbo. VALIDATION PENDING."
+                        },
+                        "cand-fa-bcg": {
+                            "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+                            "sglang_ref": "current-main",
+                            "num_gpus": 1,
+                            "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+                            "notes": "Round 2026-12-19 A/B: combines Blackwell FA4 and breakable CUDA graphs on 8-step Krea-2-Turbo. VALIDATION PENDING."
                         }
                     }
                 },
@@ -4460,6 +4488,28 @@
                             },
                             "description": "Throughput-only: b300-noexp with --ulysses-degree 2 replaced by --dp-size 2 (one replica per GPU, no Ulysses).",
                             "notes": "No `hardware` key and no hardware token in the name on purpose (selection also matches profile names by substring): auto-selection keeps b300-noexp for single_e2e (one request on one GPU takes ~116.5 s against 62.6 s under U2), and the round's throughput invocation selects this profile explicitly (SGLANG_BENCH_SGLANG_PROFILE=dp2-throughput). A/B 2026-10-30 on b300final (4xB300, harness throughput, 4 requests at concurrency 2, fresh server per arm): U2 250.578/250.570 s, DP2 238.571/238.585/238.569/238.564 s (-4.8%). Output: MP4 md5-identical to a warm 1-GPU no-SP server for the same request, on either GPU; U2 differs from both (existing SP numerics). sglang's server warmup reaches only replica 0 (round-robin), and a process's first real request differs in its audio bits (cold path, also on 1 GPU with --warmup-mode off); the harness warmups reach both replicas, so measured requests are warm. Fairness: vLLM-Omni has native replica-DP (replica2-throughput below, 250.5 s); TensorRT-LLM 1.4.0rc1 VisualGen has no data-parallel or replica option (visual_gen/args.py ParallelConfig), so its cell stays blackwell-omp8 (269.6 s)."
+                        },
+                        "cand-fa4attn-noexp": {
+                            "description": "b300-noexp plus --attention-backend fa (Blackwell FA4) with plain CUDA allocator segments. Never selected on its own: A/B arm.",
+                            "sglang_ref": "current-main",
+                            "num_gpus": 2,
+                            "serve_args": "--model-type diffusion --warmup-mode server --model-variant fl2va --ulysses-degree 2 --performance-mode speed --enable-torch-compile false --attention-backend fa",
+                            "policy_exception": "Same correctness exception as the default profile (checked 2026-08-07): MiniMax-H3's torch.compile path changes numerical output per the sglang cookbook, so it is excluded regardless of hardware.",
+                            "extra_env": {
+                                "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+                            },
+                            "notes": "Round 2026-12-19 A/B: unlike legacy cand-fa4attn, keeps expandable_segments:False so IPC all-to-all stays active while comparing Blackwell FA4 against dynamic_cudnn_sdpa. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                        },
+                        "cand-adaln-online": {
+                            "description": "b300-noexp plus --minimax-h3-adaln-online true (exact online AdaLN plan cache, counterpart of vLLM-Omni #11898). Never selected on its own: A/B arm.",
+                            "sglang_ref": "current-main",
+                            "num_gpus": 2,
+                            "serve_args": "--model-type diffusion --warmup-mode server --model-variant fl2va --ulysses-degree 2 --performance-mode speed --enable-torch-compile false --minimax-h3-adaln-online true",
+                            "policy_exception": "Same correctness exception as the default profile (checked 2026-08-07): MiniMax-H3's torch.compile path changes numerical output per the sglang cookbook, so it is excluded regardless of hardware.",
+                            "extra_env": {
+                                "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+                            },
+                            "notes": "Round 2026-12-19 A/B: tests SGLang's exact online AdaLN cache (skips per-step reads of 24.2 GiB adaln_proj weights on warm schedules; exact fp32 timestep bit-pattern keying) alongside vLLM-Omni's cand-adaln1024 (#11898). VALIDATION PENDING (round 2026-12-19, 4xB300)."
                         }
                     }
                 },

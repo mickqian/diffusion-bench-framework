@@ -68,6 +68,20 @@
           "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --enable-breakable-cuda-graph true --encoder-parallel dp",
           "description": "default plus the breakable CUDA graph and --encoder-parallel dp. Never selected on its own: A/B arm.",
           "notes": "Measured on one 4xB300 box, 2026-11-18 (main 9fbab1f6ed, mirrored): default 2.047 / 2.049; cand-bcg 2.051 (the host loop drops from 1.82 to 1.62 s and the request does not move: GPU-bound); cand-encdp 2.046 (--encoder-parallel dp does not reach FLUX.3's text stage); cand-bcg-encdp 2.050 / 2.048. Not promoted. What did move the cell is in sgl-project/sglang#51380 (static streams under CFG parallel), #51387 (SwiGLU kernel) and #51406 (serial VAE decode): 2.047 -> 1.902-1.906 s with #51318."
+        },
+        "cand-fa": {
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa",
+          "description": "default plus --attention-backend fa (Blackwell FA4, matching sglang's FLUX.3 cookbook datacenter preset). Never selected on its own: A/B arm.",
+          "notes": "Round 2026-12-19 A/B: default ran dynamic_cudnn_sdpa (1.909 s, denoise 1.700 s) against vLLM-Omni's FLASHINFER_ATTN cute-dsl (1.867 s). sglang's FLUX.3 cookbook emits --attention-backend fa on datacenter GPUs (GB300/B300/H200). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+        },
+        "cand-fa-bcg": {
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+          "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+          "notes": "Round 2026-12-19 A/B: pairs Blackwell FA4 with breakable CUDA graphs at 1024x1024 after #51380/#51387/#51406 cut eager latency. VALIDATION PENDING (round 2026-12-19, 4xB300)."
         }
       }
     },
