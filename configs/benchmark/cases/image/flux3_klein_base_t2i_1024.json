@@ -74,14 +74,14 @@
           "num_gpus": 2,
           "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa",
           "description": "default plus --attention-backend fa (Blackwell FA4, matching sglang's FLUX.3 cookbook datacenter preset). Never selected on its own: A/B arm.",
-          "notes": "Round 2026-12-19 A/B: default ran dynamic_cudnn_sdpa (1.909 s, denoise 1.700 s) against vLLM-Omni's FLASHINFER_ATTN cute-dsl (1.867 s). sglang's FLUX.3 cookbook emits --attention-backend fa on datacenter GPUs (GB300/B300/H200). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): default (dynamic_cudnn_sdpa) 1.905 / 1.909 s vs cand-fa 1.918 / 1.923 s (+14 ms slower) vs cand-fa-bcg 1.957 / 1.962 s (+50 ms slower, disables StaticStreams). Not promoted."
         },
         "cand-fa-bcg": {
           "sglang_ref": "current-main",
           "num_gpus": 2,
           "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
           "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
-          "notes": "Round 2026-12-19 A/B: pairs Blackwell FA4 with breakable CUDA graphs at 1024x1024 after #51380/#51387/#51406 cut eager latency. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 1.957 / 1.962 s vs default 1.905 / 1.909 s (+50 ms slower because BCG disables StaticStreams). Not promoted."
         }
       }
     },

@@ -38,21 +38,21 @@
           "sglang_ref": "current-main",
           "num_gpus": 1,
           "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
-          "notes": "A/B candidate for 8-step Krea-2-Turbo on B300 where per-step host launch cost can matter. VALIDATION PENDING."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.845 / 0.847 s vs default 0.833 / 0.833 s. Not promoted."
         },
         "cand-fa": {
           "description": "default plus --attention-backend fa (Blackwell FA4) in place of dynamic_cudnn_sdpa. Never selected on its own: A/B arm.",
           "sglang_ref": "current-main",
           "num_gpus": 1,
           "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa",
-          "notes": "Round 2026-12-19 A/B: tests Blackwell FA4 vs auto dynamic_cudnn_sdpa on 8-step Krea-2-Turbo. VALIDATION PENDING."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.854 / 0.849 s vs default 0.833 / 0.833 s. Not promoted."
         },
         "cand-fa-bcg": {
           "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
           "sglang_ref": "current-main",
           "num_gpus": 1,
           "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
-          "notes": "Round 2026-12-19 A/B: combines Blackwell FA4 and breakable CUDA graphs on 8-step Krea-2-Turbo. VALIDATION PENDING."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.864 / 0.861 s vs default 0.833 / 0.833 s. Not promoted."
         }
       }
     },
@@ -113,7 +113,7 @@
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "FLASHINFER_ATTN"
           },
-          "notes": "A/B candidate comparing FlashInfer vs cuDNN attention on 1xB300 (FlashInfer beat cuDNN on Z-Image and FLUX.3). VALIDATION PENDING."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): exited 1 before health check passed on both rounds while blackwell-cudnn-static ran 0.942 / 0.947 s. Not promoted."
         }
       }
     },

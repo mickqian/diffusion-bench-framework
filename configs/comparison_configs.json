@@ -93,14 +93,14 @@
                             "num_gpus": 2,
                             "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa",
                             "description": "default plus --attention-backend fa (Blackwell FA4, matching sglang's FLUX.3 cookbook datacenter preset). Never selected on its own: A/B arm.",
-                            "notes": "Round 2026-12-19 A/B: default ran dynamic_cudnn_sdpa (1.909 s, denoise 1.700 s) against vLLM-Omni's FLASHINFER_ATTN cute-dsl (1.867 s). sglang's FLUX.3 cookbook emits --attention-backend fa on datacenter GPUs (GB300/B300/H200). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): default (dynamic_cudnn_sdpa) 1.905 / 1.909 s vs cand-fa 1.918 / 1.923 s (+14 ms slower) vs cand-fa-bcg 1.957 / 1.962 s (+50 ms slower, disables StaticStreams). Not promoted."
                         },
                         "cand-fa-bcg": {
                             "sglang_ref": "current-main",
                             "num_gpus": 2,
                             "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
                             "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
-                            "notes": "Round 2026-12-19 A/B: pairs Blackwell FA4 with breakable CUDA graphs at 1024x1024 after #51380/#51387/#51406 cut eager latency. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 1.957 / 1.962 s vs default 1.905 / 1.909 s (+50 ms slower because BCG disables StaticStreams). Not promoted."
                         }
                     }
                 },
@@ -537,6 +537,25 @@
                     "num_gpus": 1,
                     "serve_args": "",
                     "command_profiles": {
+                        "b300-cudnn-static-persistent-decode": {
+                            "description": "B300: blackwell-cudnn-static plus --cuda-graph-persistent-decode (vllm-omni #10266, retains decode CUDA graphs across requests).",
+                            "hardware": [
+                                "b300"
+                            ],
+                            "num_gpus": 1,
+                            "serve_args": "--no-diffusion-compile-dynamic --cuda-graph-persistent-decode",
+                            "extra_env": {
+                                "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+                            },
+                            "upstream_recipe": {
+                                "repo": "vllm-project/vllm-omni",
+                                "path": "recipes/Qwen/Qwen-Image-2.1.md",
+                                "commit": "f046f754a0b1",
+                                "commit_date": "2026-12-17",
+                                "section": "Online Serving"
+                            },
+                            "notes": "Promoted from cand-persistent-decode. Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds, fresh server per arm): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). B300 only until other Blackwell hosts are measured."
+                        },
                         "blackwell-cudnn-static": {
                             "serve_args": " --no-diffusion-compile-dynamic",
                             "extra_env": {
@@ -659,7 +678,7 @@
                                 "commit_date": "2026-12-17",
                                 "section": "Online Serving"
                             },
-                            "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode to keep captured Qwen-Image-2.1 KV-cache decode graphs across requests instead of reclaiming/recapturing each request. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). Promoted as b300-cudnn-static-persistent-decode."
                         }
                     }
                 },
@@ -1320,7 +1339,23 @@
                                 "commit_date": "2026-12-17",
                                 "section": "Online Serving"
                             },
-                            "notes": "Derived from `b300-usp2-static-a2a`. Round 2026-12-19 audit: vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses; A/B against copy_engine on B300. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.436 / 1.423 s vs copy_engine 1.648 / 1.720 s (-15.0%) and copy_engine+persistent-decode 1.594 / 1.584 s. Checking combination with --cuda-graph-persistent-decode (cand-a2a-nccl-pd) before promoting."
+                        },
+                        "cand-a2a-nccl-pd": {
+                            "description": "cand-a2a-nccl plus --cuda-graph-persistent-decode (combines #12374 NCCL Ulysses and #10266 persistent decode graphs). Never selected on its own: A/B arm.",
+                            "num_gpus": 2,
+                            "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend nccl --cuda-graph-persistent-decode",
+                            "extra_env": {
+                                "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+                            },
+                            "upstream_recipe": {
+                                "repo": "vllm-project/vllm-omni",
+                                "path": "recipes/Qwen/Qwen-Image-2.1.md",
+                                "commit": "f046f754a0b1",
+                                "commit_date": "2026-12-17",
+                                "section": "Online Serving"
+                            },
+                            "notes": "Round 2026-12-19 follow-up A/B: tests combining NCCL Ulysses (1.436 / 1.423 s) with --cuda-graph-persistent-decode (which saved 6.7% on 1-GPU). VALIDATION PENDING."
                         }
                     }
                 }
@@ -2060,21 +2095,21 @@
                             "sglang_ref": "current-main",
                             "num_gpus": 1,
                             "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
-                            "notes": "A/B candidate for 8-step Krea-2-Turbo on B300 where per-step host launch cost can matter. VALIDATION PENDING."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.845 / 0.847 s vs default 0.833 / 0.833 s. Not promoted."
                         },
                         "cand-fa": {
                             "description": "default plus --attention-backend fa (Blackwell FA4) in place of dynamic_cudnn_sdpa. Never selected on its own: A/B arm.",
                             "sglang_ref": "current-main",
                             "num_gpus": 1,
                             "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa",
-                            "notes": "Round 2026-12-19 A/B: tests Blackwell FA4 vs auto dynamic_cudnn_sdpa on 8-step Krea-2-Turbo. VALIDATION PENDING."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.854 / 0.849 s vs default 0.833 / 0.833 s. Not promoted."
                         },
                         "cand-fa-bcg": {
                             "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
                             "sglang_ref": "current-main",
                             "num_gpus": 1,
                             "serve_args": "--model-type diffusion --warmup-mode server --performance-mode speed --enable-torch-compile false --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
-                            "notes": "Round 2026-12-19 A/B: combines Blackwell FA4 and breakable CUDA graphs on 8-step Krea-2-Turbo. VALIDATION PENDING."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 0.864 / 0.861 s vs default 0.833 / 0.833 s. Not promoted."
                         }
                     }
                 },
@@ -2134,7 +2169,7 @@
                             "extra_env": {
                                 "DIFFUSION_ATTENTION_BACKEND": "FLASHINFER_ATTN"
                             },
-                            "notes": "A/B candidate comparing FlashInfer vs cuDNN attention on 1xB300 (FlashInfer beat cuDNN on Z-Image and FLUX.3). VALIDATION PENDING."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): exited 1 before health check passed on both rounds while blackwell-cudnn-static ran 0.942 / 0.947 s. Not promoted."
                         }
                     }
                 },
@@ -4498,7 +4533,7 @@
                             "extra_env": {
                                 "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
                             },
-                            "notes": "Round 2026-12-19 A/B: unlike legacy cand-fa4attn, keeps expandable_segments:False so IPC all-to-all stays active while comparing Blackwell FA4 against dynamic_cudnn_sdpa. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7): 64.041 s ([64.047, 64.035]) vs b300-noexp 62.243 s ([62.261, 62.225], +1.80 s / +2.9% slower). Not promoted."
                         },
                         "cand-adaln-online": {
                             "description": "b300-noexp plus --minimax-h3-adaln-online true (exact online AdaLN plan cache, counterpart of vLLM-Omni #11898). Never selected on its own: A/B arm.",
@@ -4509,7 +4544,7 @@
                             "extra_env": {
                                 "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
                             },
-                            "notes": "Round 2026-12-19 A/B: tests SGLang's exact online AdaLN cache (skips per-step reads of 24.2 GiB adaln_proj weights on warm schedules; exact fp32 timestep bit-pattern keying) alongside vLLM-Omni's cand-adaln1024 (#11898). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219 round 1, sglang e0a9f8f7): 62.069 s ([62.103, 62.034], startup 64.05 s, peak VRAM 86,116 MiB/GPU) vs b300-noexp 62.243 s ([62.261, 62.225], startup 58.04 s, peak VRAM 110,598 MiB/GPU) — 0.28% faster, 23.9 GiB/GPU less VRAM, and 6/6 bit-identical MP4 MD5s. Running mirrored round 2 confirmation."
                         }
                     }
                 },

@@ -153,7 +153,7 @@
           "extra_env": {
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
           },
-          "notes": "Round 2026-12-19 A/B: unlike legacy cand-fa4attn, keeps expandable_segments:False so IPC all-to-all stays active while comparing Blackwell FA4 against dynamic_cudnn_sdpa. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7): 64.041 s ([64.047, 64.035]) vs b300-noexp 62.243 s ([62.261, 62.225], +1.80 s / +2.9% slower). Not promoted."
         },
         "cand-adaln-online": {
           "description": "b300-noexp plus --minimax-h3-adaln-online true (exact online AdaLN plan cache, counterpart of vLLM-Omni #11898). Never selected on its own: A/B arm.",
@@ -164,7 +164,7 @@
           "extra_env": {
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
           },
-          "notes": "Round 2026-12-19 A/B: tests SGLang's exact online AdaLN cache (skips per-step reads of 24.2 GiB adaln_proj weights on warm schedules; exact fp32 timestep bit-pattern keying) alongside vLLM-Omni's cand-adaln1024 (#11898). VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219 round 1, sglang e0a9f8f7): 62.069 s ([62.103, 62.034], startup 64.05 s, peak VRAM 86,116 MiB/GPU) vs b300-noexp 62.243 s ([62.261, 62.225], startup 58.04 s, peak VRAM 110,598 MiB/GPU) — 0.28% faster, 23.9 GiB/GPU less VRAM, and 6/6 bit-identical MP4 MD5s. Running mirrored round 2 confirmation."
         }
       }
     },

@@ -103,6 +103,25 @@
       "num_gpus": 1,
       "serve_args": "",
       "command_profiles": {
+        "b300-cudnn-static-persistent-decode": {
+          "description": "B300: blackwell-cudnn-static plus --cuda-graph-persistent-decode (vllm-omni #10266, retains decode CUDA graphs across requests).",
+          "hardware": [
+            "b300"
+          ],
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic --cuda-graph-persistent-decode",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Promoted from cand-persistent-decode. Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds, fresh server per arm): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). B300 only until other Blackwell hosts are measured."
+        },
         "blackwell-cudnn-static": {
           "serve_args": " --no-diffusion-compile-dynamic",
           "extra_env": {
@@ -225,7 +244,7 @@
             "commit_date": "2026-12-17",
             "section": "Online Serving"
           },
-          "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode to keep captured Qwen-Image-2.1 KV-cache decode graphs across requests instead of reclaiming/recapturing each request. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). Promoted as b300-cudnn-static-persistent-decode."
         }
       }
     },
