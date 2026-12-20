@@ -87,6 +87,25 @@
       "num_gpus": 2,
       "serve_args": "",
       "command_profiles": {
+        "b300-usp2-static-nccl": {
+          "num_gpus": 2,
+          "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend nccl",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "description": "B300: blackwell-cudnn-static with --ulysses-a2a-backend nccl (vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses).",
+          "hardware": [
+            "b300"
+          ],
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Promoted from cand-a2a-nccl. Measured 2026-12-20 on 4xB300 (ab1219 + ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 4 mirrored rounds): 1.436 / 1.423 / 1.428 / 1.434 s (median 1.431 s) vs copy_engine 1.648 / 1.720 s (-15.0%); combining with --cuda-graph-persistent-decode tied within noise (1.431 / 1.425 s). B300 only until other Blackwell hosts are measured."
+        },
         "b300-usp2-static-a2a": {
           "num_gpus": 2,
           "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
@@ -236,7 +255,7 @@
             "commit_date": "2026-12-17",
             "section": "Online Serving"
           },
-          "notes": "Derived from `b300-usp2-static-a2a` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.594 / 1.584 s vs copy_engine 1.648 / 1.720 s (-5.6%), slower than cand-a2a-nccl (1.436 / 1.423 s). Not promoted."
         },
         "cand-a2a-nccl": {
           "description": "b300-usp2-static-a2a with --ulysses-a2a-backend nccl (vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses). Never selected on its own: A/B arm.",
@@ -252,7 +271,7 @@
             "commit_date": "2026-12-17",
             "section": "Online Serving"
           },
-          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.436 / 1.423 s vs copy_engine 1.648 / 1.720 s (-15.0%) and copy_engine+persistent-decode 1.594 / 1.584 s. Checking combination with --cuda-graph-persistent-decode (cand-a2a-nccl-pd) before promoting."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219 + ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 4 mirrored rounds): 1.436 / 1.423 / 1.428 / 1.434 s vs copy_engine 1.648 / 1.720 s (-15.0%). Promoted as b300-usp2-static-nccl."
         },
         "cand-a2a-nccl-pd": {
           "description": "cand-a2a-nccl plus --cuda-graph-persistent-decode (combines #12374 NCCL Ulysses and #10266 persistent decode graphs). Never selected on its own: A/B arm.",
@@ -268,7 +287,7 @@
             "commit_date": "2026-12-17",
             "section": "Online Serving"
           },
-          "notes": "Round 2026-12-19 follow-up A/B: tests combining NCCL Ulysses (1.436 / 1.423 s) with --cuda-graph-persistent-decode (which saved 6.7% on 1-GPU). VALIDATION PENDING."
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.431 / 1.425 s vs cand-a2a-nccl 1.428 / 1.434 s (overlapping within 3 ms / 0.2%). Kept simpler b300-usp2-static-nccl."
         }
       }
     },

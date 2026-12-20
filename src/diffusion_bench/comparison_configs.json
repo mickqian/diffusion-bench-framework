@@ -1174,6 +1174,25 @@
                     "num_gpus": 2,
                     "serve_args": "",
                     "command_profiles": {
+                        "b300-usp2-static-nccl": {
+                            "num_gpus": 2,
+                            "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend nccl",
+                            "extra_env": {
+                                "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+                            },
+                            "description": "B300: blackwell-cudnn-static with --ulysses-a2a-backend nccl (vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses).",
+                            "hardware": [
+                                "b300"
+                            ],
+                            "upstream_recipe": {
+                                "repo": "vllm-project/vllm-omni",
+                                "path": "recipes/Qwen/Qwen-Image-2.1.md",
+                                "commit": "f046f754a0b1",
+                                "commit_date": "2026-12-17",
+                                "section": "Online Serving"
+                            },
+                            "notes": "Promoted from cand-a2a-nccl. Measured 2026-12-20 on 4xB300 (ab1219 + ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 4 mirrored rounds): 1.436 / 1.423 / 1.428 / 1.434 s (median 1.431 s) vs copy_engine 1.648 / 1.720 s (-15.0%); combining with --cuda-graph-persistent-decode tied within noise (1.431 / 1.425 s). B300 only until other Blackwell hosts are measured."
+                        },
                         "b300-usp2-static-a2a": {
                             "num_gpus": 2,
                             "serve_args": "--usp 2 --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
@@ -1323,7 +1342,7 @@
                                 "commit_date": "2026-12-17",
                                 "section": "Online Serving"
                             },
-                            "notes": "Derived from `b300-usp2-static-a2a` (the profile B300 selects). Round 2026-12-19 audit: vllm-omni #10266 added opt-in --cuda-graph-persistent-decode. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.594 / 1.584 s vs copy_engine 1.648 / 1.720 s (-5.6%), slower than cand-a2a-nccl (1.436 / 1.423 s). Not promoted."
                         },
                         "cand-a2a-nccl": {
                             "description": "b300-usp2-static-a2a with --ulysses-a2a-backend nccl (vllm-omni #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses). Never selected on its own: A/B arm.",
@@ -1339,7 +1358,7 @@
                                 "commit_date": "2026-12-17",
                                 "section": "Online Serving"
                             },
-                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.436 / 1.423 s vs copy_engine 1.648 / 1.720 s (-15.0%) and copy_engine+persistent-decode 1.594 / 1.584 s. Checking combination with --cuda-graph-persistent-decode (cand-a2a-nccl-pd) before promoting."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219 + ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 4 mirrored rounds): 1.436 / 1.423 / 1.428 / 1.434 s vs copy_engine 1.648 / 1.720 s (-15.0%). Promoted as b300-usp2-static-nccl."
                         },
                         "cand-a2a-nccl-pd": {
                             "description": "cand-a2a-nccl plus --cuda-graph-persistent-decode (combines #12374 NCCL Ulysses and #10266 persistent decode graphs). Never selected on its own: A/B arm.",
@@ -1355,7 +1374,7 @@
                                 "commit_date": "2026-12-17",
                                 "section": "Online Serving"
                             },
-                            "notes": "Round 2026-12-19 follow-up A/B: tests combining NCCL Ulysses (1.436 / 1.423 s) with --cuda-graph-persistent-decode (which saved 6.7% on 1-GPU). VALIDATION PENDING."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219p2, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 1.431 / 1.425 s vs cand-a2a-nccl 1.428 / 1.434 s (overlapping within 3 ms / 0.2%). Kept simpler b300-usp2-static-nccl."
                         }
                     }
                 }
@@ -4544,7 +4563,7 @@
                             "extra_env": {
                                 "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
                             },
-                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219 round 1, sglang e0a9f8f7): 62.069 s ([62.103, 62.034], startup 64.05 s, peak VRAM 86,116 MiB/GPU) vs b300-noexp 62.243 s ([62.261, 62.225], startup 58.04 s, peak VRAM 110,598 MiB/GPU) — 0.28% faster, 23.9 GiB/GPU less VRAM, and 6/6 bit-identical MP4 MD5s. Running mirrored round 2 confirmation."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219 r1 + ab1219p2 mirrored r2, sglang e0a9f8f7): 62.069 / 62.084 s (mean 62.077 s, startup 64.1 / 66.0 s, peak VRAM 86,116 MiB/GPU) vs b300-noexp 62.243 / 62.255 s (mean 62.249 s, startup 58.0 / 56.1 s, peak VRAM 110,598 MiB/GPU) — -0.28% faster on both rounds, 23.9 GiB/GPU less VRAM, bit-identical MP4 MD5s. Kept as A/B record until default-on PR lands."
                         }
                     }
                 },
@@ -4784,7 +4803,7 @@
                                 "commit_date": "2026-12-16",
                                 "section": "Two 24/32 GB GPUs: TP2 distributed layerwise offload"
                             },
-                            "notes": "Derived from `b300-2gpu-usp2-static-a2a`. Round 2026-12-19 audit: vllm-omni #11898 exposes minimax_h3_adaln_cache_mb (default 256 MiB; exact cache of timestep-only AdaLN modulation vectors, always enabled by default even without weight offload). Raising to 1024 MiB fits the ~970 MiB 50-step schedule without LRU thrashing. VALIDATION PENDING (round 2026-12-19, 4xB300)."
+                            "notes": "Measured 2026-12-20 on 4xB300 (ab1219 r1 + ab1219p2 mirrored r2, vllm-omni 0.35.0rc2.dev233+gb839226cd): 63.636 / 63.665 s (mean 63.651 s) vs b300-2gpu-usp2-static-a2a 63.795 / 63.859 s (mean 63.827 s) — -0.28% faster on both rounds, bit-identical MP4 MD5s (matches SGLang's -0.28% from --minimax-h3-adaln-online; ratio unchanged at 1.025x)."
                         }
                     },
                     "reason": "Empirically validated 2026-08-07, first on minimax-h3-5090-2gpu-v4 (2x RTX 5090) then on 2xB200: the default (compiled) profile segfaults identically on both GPU classes 1 step into denoising (see command_profiles.default.notes) -- a confirmed hardware-independent vLLM-Omni bug, despite the recipe's own claim that torch.compile is 'not enabled by default on consumer paths.' --enforce-eager avoids that segfault, but on RTX 5090 it fails differently at startup (a diffusion worker process dies before completing its init handshake, surfaced as EOFError) and never completes a request on that GPU class. On 2xB200 the identical --enforce-eager command works cleanly and completes a correct generation -- see command_profiles.b200-2gpu for the validated numbers and the sglang comparison on the same hardware. Net: vLLM-Omni H3 support is real but fragile below the B200 class tested here; RTX 5090 has no working profile for this case in either variant."
