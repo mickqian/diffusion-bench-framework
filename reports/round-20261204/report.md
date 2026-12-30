@@ -34,9 +34,7 @@ So no B200 cell, no 4 or 8 GPU cell and none of the original matrix is measured 
 | H3 and Wan2.2, 4 and 8 GPUs, H200 and B200 | 未测 | 未测 | 未测 | 未测 | | | |
 | original matrix (B200) | 未测 | 未测 | 未测 | 未测 | | | |
 
-Leads and "main over 1.0.0" are paired medians over the 20 prompts (per-prompt ranges: H3 1 GPU 0.6-3.3%, H3 2 GPUs
-3.0-5.2%, Wan2.2 2.9-3.7% against 0.34). VGX publishes 149.1 s for vLLM-Omni 0.32 on H3 2xH200 (ours 148.797) and
-405.96 s on Wan2.2 2xH200 (ours 405.531).
+Leads and "main over 1.0.0" are paired medians over the 20 prompts (per-prompt ranges against 0.34: `sglang main` H3 1 GPU 0.6–3.3%, H3 2 GPUs 3.0–5.2%, Wan2.2 2.9–3.7%; `sglang 1.0.0` wins 60/60 paired requests with ranges H3 1 GPU 0.43–3.03%, H3 2 GPUs 2.89–5.20%, Wan2.2 2.76–3.53%). VGX publishes 149.1 s for vLLM-Omni 0.32 on H3 2xH200 (ours 148.797) and 405.96 s on Wan2.2 2xH200 (ours 405.531).
 
 Target (lead >= 5%, ideally >= 10%): no measured cell reaches 5% against vLLM-Omni 0.34; the widest is H3 2xH200 at
 4.88%. Against VGX's 0.32 command only H3 2xH200 clears 5% (8.53%). main adds 0.07-0.20% over 1.0.0.
@@ -86,7 +84,9 @@ started yet), measuring with this harness and the synchronous stage timers.
 
 ## Raw data
 
-Untracked: `results/r1204/` (arm JSONs and run logs, pulled with md5 checks). Plans: `run_plan_ab.sh` lines per arm
+Committed per-prompt JSONs for all 12 reported arms (20 paired samples each in `metrics.latency_samples_s`):
+`reports/round-20261204/raw/` (indexed in `reports/round-20261204/manifest.json`). Full run logs remain untracked in
+`results/r1204/` (pulled with md5 checks). Plans: `run_plan_ab.sh` lines per arm
 (`<arm> <framework> <case> single_e2e <gpus> <profile> [ENV=VAL ...]`), with `DBF_SGLANG_PYTHONPATH`,
 `DBF_SGLANG_VENV` and `DBF_VENV_ROOT` selecting the tree or venv of each arm. `scripts/setup_round_20261204.sh`
 rebuilds a box: both sglang versions, the patched main tree (`scripts/patches/sglang_h3_adaln_memo_off.patch`), and

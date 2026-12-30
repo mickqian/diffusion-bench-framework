@@ -1,8 +1,8 @@
 {
-  "id": "b300x4-20261116",
+  "id": "b300x4-full-20261219",
   "title": "4xB300 cross-framework (latest-vs-latest)",
-  "updated_at": "2026-11-17",
-  "source_report": "reports/round-20261116/",
+  "updated_at": "2026-12-31",
+  "source_report": "reports/round-20261219/",
   "source_script": "configs/benchmark/ (explicit matrix) + scripts/build_benchmark_config.py",
   "hardware": {
     "label": "4x NVIDIA B300 288GB"
@@ -16,24 +16,20 @@
     "version_policy": "latest-vs-latest: sglang runs origin/main HEAD, every competitor runs its newest main/release line (no pinned snapshots)",
     "request_inputs": "distinct-per-request",
     "model_revisions": {
-      "FastVideo/FastVideo-FastH3-8-Step-V2": "3da2ddfe1",
-      "Lightricks/LTX-2.5-Diffusers": "4791a1100",
-      "MiniMaxAI/MiniMax-H3": "0919fb684",
+      "GensPI/Vidu-S3": "5d05d01b6",
+      "Lightricks/LTX-2.5-Diffusers": "6c8059af7",
+      "MiniMaxAI/MiniMax-H3": "12253298a",
       "Qwen/Qwen-Image-2.1": "d26bb6123",
       "Tongyi-MAI/Z-Image-Turbo": "f332072aa",
       "Wan-AI/Wan2.2-T2V-A14B": "c8c270b13",
       "Wan-AI/Wan2.2-T2V-A14B-Diffusers": "5be7df961",
-      "black-forest-labs/flux-3-image-klein-base": "a83ce283b",
-      "ideogram-ai/ideogram-4-fp8": "ee79a7237",
-      "nvidia/Cosmos3-Nano": "456667848"
+      "black-forest-labs/flux-3-image-klein-base": "617a46023",
+      "krea/Krea-2-Turbo": "98e0fe118",
+      "nvidia/Cosmos3-Nano": "2cb71cf6e"
     },
-    "sglang": "main 25c1c43942 (2026-11-16) for every cell: one pass on one RunPod 4xB300 box (b300r1116), each case through its selected B300 profile, no local patches. The H3 throughput cell is sglang DP2 (dp2-throughput), run on the same box after the matrix. Details in reports/round-20261116/manifest.json.",
-    "vllm_omni": "main 24e5472849 (vllm-omni 0.33.0rc2.dev319) on vllm 0.33.0, torch 2.14.0, for every cell; the H3 throughput cell is replica2-throughput. Against 2026-10-22 vLLM-Omni is faster in all 13 cells both rounds measured (1.4% to 23.2%) while sglang moved by at most 5.4%, so every lead is thinner than that round's. Not bisected; the Cosmos3 and H3 checkpoints are also newer revisions.",
-    "throughput": "MiniMax-H3 throughput compares the multi-replica modes where a framework has one: sglang DP2 (one replica per GPU) against vLLM-Omni replica data parallelism 2, three interleaved rounds each on GPUs 0,1 (sglang 238.56 / 238.567 / 238.555 s, vLLM-Omni 244.501 / 244.53 / 244.52 s for 4 requests at concurrency 2; the median round of each is published). LightX2V, TRT-LLM and FastVideo have no multi-replica profile and run their 2-GPU intra-request command; ComfyUI runs on one GPU.",
-    "harness": "round-20261116: 1ba140e60 image half, 500aa7afb video half and the H3 throughput arms (driven by scripts/run_plan_ab.sh, 905d82d)",
-    "video_encode": "every configurable framework encodes the MP4 like its closest competitor; TRT-LLM and LightX2V hard-code x264 medium/CRF 23",
-    "coverage": "15 cases in one pass on one box. LTX-2 and LTX-2.3 retired after 2026-10-22 and keep their rows in that round, not here; minimax_h3_t2va_480p_1gpu is the single-32 GB consumer case and is not part of a 4-GPU round; LightX2V Cosmos3 T2I is failed (HTTP 500 in its image encoder, recorded in the cell).",
-    "checkpoint_revisions": "the MiniMax-H3, Cosmos3-Nano and FLUX.3-klein-base checkpoints are newer Hugging Face revisions than in 2026-10-22; every framework in this round loads the same one, so ratios are like-for-like and absolute times are not strictly comparable with that round for those three cases."
+    "krea2_text_encoder": "sglang Krea-2-Turbo uses HF native Qwen3-VL text_encoder fallback (documented; 10/11 matched-interface leads excluding Krea)",
+    "vidu_s3_interface": "Vidu-S3 compares sglang HTTP batch vs vLLM-Omni realtime WebSocket (3.27x reflects end-to-end interface latency)",
+    "flux3_vae": "FLUX.3 Klein Base uses FP32 VAE on sglang (~113 ms) vs BF16 VAE on vLLM-Omni (~15 ms)"
   },
   "framework_order": [
     "sglang",
@@ -52,14 +48,15 @@
     "fastvideo": "FastVideo"
   },
   "summary": {
-    "cases": 15,
-    "comparable_rows": 15,
-    "sglang_diffusion_wins": 15,
-    "other_wins": 0,
+    "cases": 13,
+    "comparable_rows": 13,
+    "sglang_diffusion_wins": 12,
+    "other_wins": 1,
     "wins": {
-      "sglang": 15
+      "vllm-omni": 1,
+      "sglang": 12
     },
-    "note": "Steady-state single-request latency on 4x NVIDIA B300 288GB, best lossless config per framework. SGLang-Diffusion fastest in 15/15 comparable cases across 15 cases. Throughput is reported separately."
+    "note": "Steady-state single-request latency on 4x NVIDIA B300 288GB, best lossless config per framework. SGLang-Diffusion fastest in 12/13 comparable cases across 13 cases. Throughput is reported separately."
   },
   "rows": [
     {
@@ -68,40 +65,52 @@
       "details": "1024x1024 · 50 steps · cfg 3.5",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "default",
           "status": "ok",
-          "latency_s": 2.086,
+          "latency_s": 1.909,
+          "usd_per_1k_images": 5.8331,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
-          "status": "unsupported",
-          "reason": "No FLUX.3 pipeline on vLLM-Omni main (2026-10-16). It is in the open, approved PR vllm-project/vllm-omni#9007; reclassify once it merges. Measured pre-merge on 2xH200 2026-10-16 at head 389a02a149ce with vllm==0.31.0 (the head's docker/Dockerfile.ci): CFG parallel 2 4.534 s, one GPU 9.101 s (regional compile, FLASH_ATTN). Its FLUX.3 loader reads only a local package directory (model_path = the snapshot dir), and requests need --served-model-name set to the case model."
+          "gpus": 2,
+          "profile": "b300-cfg2-static-flashinfer",
+          "status": "ok",
+          "latency_s": 1.867,
+          "usd_per_1k_images": 5.7047,
+          "ratio_to_sglang": 0.978
         },
         "lightx2v": {
           "status": "unsupported",
           "reason": "LightX2V main has no FLUX.3 serving path (2026-10-15): no flux3 / flux-3-image code or PR in ModelTC/LightX2V; its FLUX coverage ends at FLUX.2."
         },
         "trtllm-visual": {
-          "status": "unsupported",
-          "reason": "No FLUX.3 pipeline on TensorRT-LLM main (2026-10-16); NVIDIA/TensorRT-LLM#20430 adds it and is still a draft."
+          "gpus": 2,
+          "profile": "default",
+          "status": "ok",
+          "latency_s": 2.063,
+          "usd_per_1k_images": 6.3036,
+          "ratio_to_sglang": 1.081
         },
         "comfyui": {
           "gpus": 2,
           "profile": "default",
           "status": "ok",
-          "latency_s": 3.255,
-          "ratio_to_sglang": 1.56
+          "latency_s": 3.096,
+          "usd_per_1k_images": 9.46,
+          "ratio_to_sglang": 1.622
         },
         "fastvideo": {
           "status": "unsupported",
           "reason": "FastVideo main has no FLUX.3 pipeline (2026-10-15): no flux3 code in hao-ai-lab/FastVideo."
         }
       },
-      "winner": "sglang",
-      "winner_speedup": "1.56x"
+      "winner": "vllm-omni",
+      "winner_speedup": "1.02x"
     },
     {
       "case_id": "qwen_image_21_t2i_1024",
@@ -109,27 +118,32 @@
       "details": "1024x1024 · 40 steps · cfg 1",
       "gpus": "1 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
           "gpus": 1,
           "profile": "b300-1gpu-resident-fa-async-save",
           "status": "ok",
-          "latency_s": 2.13,
+          "latency_s": 2.164,
+          "usd_per_1k_images": 3.3061,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 1,
           "profile": "blackwell-cudnn-static",
           "status": "ok",
-          "latency_s": 2.44,
-          "ratio_to_sglang": 1.146
+          "latency_s": 2.373,
+          "usd_per_1k_images": 3.6254,
+          "ratio_to_sglang": 1.097
         },
         "lightx2v": {
           "gpus": 1,
-          "profile": "blackwell-sdpa",
+          "profile": "b300-sdpa-noprof",
           "status": "ok",
-          "latency_s": 2.478,
-          "ratio_to_sglang": 1.163
+          "latency_s": 2.452,
+          "usd_per_1k_images": 3.7461,
+          "ratio_to_sglang": 1.133
         },
         "trtllm-visual": {
           "status": "unsupported",
@@ -139,8 +153,9 @@
           "gpus": 1,
           "profile": "blackwell-gpuonly-compile",
           "status": "ok",
-          "latency_s": 3.045,
-          "ratio_to_sglang": 1.43
+          "latency_s": 2.999,
+          "usd_per_1k_images": 4.5818,
+          "ratio_to_sglang": 1.386
         },
         "fastvideo": {
           "status": "unsupported",
@@ -148,7 +163,7 @@
         }
       },
       "winner": "sglang",
-      "winner_speedup": "1.15x"
+      "winner_speedup": "1.10x"
     },
     {
       "case_id": "qwen_image_21_t2i_1024_2gpu",
@@ -156,20 +171,24 @@
       "details": "1024x1024 · 40 steps · cfg 1",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "gb300-2gpu-tp2",
           "status": "ok",
-          "latency_s": 1.319,
+          "latency_s": 1.316,
+          "usd_per_1k_images": 4.0211,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 2,
-          "profile": "blackwell-cudnn-static",
+          "profile": "b300-usp2-static-a2a",
           "status": "ok",
-          "latency_s": 1.453,
-          "ratio_to_sglang": 1.102
+          "latency_s": 1.604,
+          "usd_per_1k_images": 4.9011,
+          "ratio_to_sglang": 1.219
         },
         "lightx2v": {
           "status": "no_profile",
@@ -189,7 +208,7 @@
         }
       },
       "winner": "sglang",
-      "winner_speedup": "1.10x"
+      "winner_speedup": "1.22x"
     },
     {
       "case_id": "qwen_image_21_edit_1024",
@@ -197,20 +216,24 @@
       "details": "1024x1024 · 40 steps · cfg 1",
       "gpus": "1 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
           "gpus": 1,
           "profile": "b200-1gpu-resident-fa",
           "status": "ok",
-          "latency_s": 2.562,
+          "latency_s": 2.561,
+          "usd_per_1k_images": 3.9126,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 1,
           "profile": "blackwell-cudnn-static",
           "status": "ok",
-          "latency_s": 2.951,
-          "ratio_to_sglang": 1.152
+          "latency_s": 2.906,
+          "usd_per_1k_images": 4.4397,
+          "ratio_to_sglang": 1.135
         },
         "lightx2v": {
           "status": "no_profile",
@@ -230,7 +253,7 @@
         }
       },
       "winner": "sglang",
-      "winner_speedup": "1.15x"
+      "winner_speedup": "1.13x"
     },
     {
       "case_id": "zimage_turbo_t2i_1024",
@@ -238,27 +261,32 @@
       "details": "1024x1024 · 9 steps · cfg 0",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "b300-speed",
           "status": "ok",
-          "latency_s": 0.317,
+          "latency_s": 0.327,
+          "usd_per_1k_images": 0.9992,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 2,
           "profile": "blackwell-tp2-static",
           "status": "ok",
-          "latency_s": 0.457,
-          "ratio_to_sglang": 1.442
+          "latency_s": 0.472,
+          "usd_per_1k_images": 1.4422,
+          "ratio_to_sglang": 1.443
         },
         "lightx2v": {
           "gpus": 2,
           "profile": "blackwell-fa2-fusion",
           "status": "ok",
-          "latency_s": 0.852,
-          "ratio_to_sglang": 2.688
+          "latency_s": 0.871,
+          "usd_per_1k_images": 2.6614,
+          "ratio_to_sglang": 2.664
         },
         "trtllm-visual": {
           "status": "not_run",
@@ -268,8 +296,9 @@
           "gpus": 1,
           "profile": "blackwell-gpuonly",
           "status": "ok",
-          "latency_s": 0.84,
-          "ratio_to_sglang": 2.65
+          "latency_s": 0.86,
+          "usd_per_1k_images": 1.3139,
+          "ratio_to_sglang": 2.63
         },
         "fastvideo": {
           "status": "no_profile",
@@ -280,45 +309,53 @@
       "winner_speedup": "1.44x"
     },
     {
-      "case_id": "ideogram4_t2i_1024_2gpu_tp",
-      "case": "Ideogram-4 (FP8) T2I · 2 GPUs",
-      "details": "1024x1024 · 20 steps · cfg ?",
-      "gpus": "2 GPU",
+      "case_id": "krea2_turbo_t2i_1024",
+      "case": "Krea-2 Turbo T2I 1024 · 1 GPU",
+      "details": "1024x1024 · 8 steps · cfg 1",
+      "gpus": "1 GPU",
       "mode": "single_e2e",
+      "modality": "image",
+      "tco_unit": "$/1K images",
       "cells": {
         "sglang": {
-          "gpus": 2,
-          "profile": "b300-speed",
+          "gpus": 1,
+          "profile": "default",
           "status": "ok",
-          "latency_s": 1.939,
+          "latency_s": 0.833,
+          "usd_per_1k_images": 1.2726,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
-          "status": "unsupported",
-          "reason": "Latest vLLM-Omni has no Ideogram-4 serving path (image-gen coverage is FLUX/Qwen-Image/Wan)."
+          "gpus": 1,
+          "profile": "blackwell-cudnn-static",
+          "status": "ok",
+          "latency_s": 0.941,
+          "usd_per_1k_images": 1.4376,
+          "ratio_to_sglang": 1.13
         },
         "lightx2v": {
           "status": "unsupported",
-          "reason": "Latest LightX2V has no Ideogram-4 serving path."
+          "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Krea-2 runner or config exists in LightX2V."
         },
         "trtllm-visual": {
           "status": "unsupported",
-          "reason": "Latest TensorRT-LLM VisualGen has no Ideogram-4 serving path (coverage is FLUX/Wan/LTX-2/Qwen-Image/Cosmos3)."
+          "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Krea-2 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
         },
         "comfyui": {
           "gpus": 1,
-          "profile": "blackwell-gpuonly-compile",
+          "profile": "default",
           "status": "ok",
-          "latency_s": 3.685,
-          "ratio_to_sglang": 1.9
+          "latency_s": 1.305,
+          "usd_per_1k_images": 1.9937,
+          "ratio_to_sglang": 1.567
         },
         "fastvideo": {
           "status": "unsupported",
-          "reason": "No Ideogram pipeline in FastVideo main (2b164405c3d1, 2026-10-07)."
+          "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Krea-2 pipeline exists in FastVideo."
         }
       },
       "winner": "sglang",
-      "winner_speedup": "1.90x"
+      "winner_speedup": "1.13x"
     },
     {
       "case_id": "wan22_t2v_a14b_720p",
@@ -326,47 +363,60 @@
       "details": "1280x720x81f · 40 steps · cfg 4",
       "gpus": "4 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 4,
           "profile": "b300-noexp",
           "status": "ok",
-          "latency_s": 89.552,
+          "latency_s": 89.272,
+          "usd_per_clip": 0.5456,
+          "usd_per_video_min": 6.4658,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 4,
-          "profile": "blackwell-4gpu-cfg2-usp2-vaepp-devpost",
+          "profile": "b300-4gpu-cfg2-usp2-a2a-preencode",
           "status": "ok",
-          "latency_s": 97.824,
-          "ratio_to_sglang": 1.092
+          "latency_s": 93.762,
+          "usd_per_clip": 0.573,
+          "usd_per_video_min": 6.791,
+          "ratio_to_sglang": 1.05
         },
         "lightx2v": {
           "gpus": 4,
-          "profile": "blackwell-sdpa",
+          "profile": "b300-sdpa-vae-compile",
           "status": "ok",
-          "latency_s": 100.441,
-          "ratio_to_sglang": 1.122
+          "latency_s": 98.698,
+          "usd_per_clip": 0.6032,
+          "usd_per_video_min": 7.1485,
+          "ratio_to_sglang": 1.106
         },
         "trtllm-visual": {
           "gpus": 4,
           "profile": "blackwell-cudnn",
           "status": "ok",
-          "latency_s": 94.086,
-          "ratio_to_sglang": 1.051
+          "latency_s": 93.517,
+          "usd_per_clip": 0.5715,
+          "usd_per_video_min": 6.7732,
+          "ratio_to_sglang": 1.048
         },
         "comfyui": {
           "gpus": 2,
           "profile": "blackwell-gpuonly",
           "status": "ok",
-          "latency_s": 521.849,
-          "ratio_to_sglang": 5.827
+          "latency_s": 523.056,
+          "usd_per_clip": 1.5982,
+          "usd_per_video_min": 18.9419,
+          "ratio_to_sglang": 5.859
         },
         "fastvideo": {
           "status": "no_profile",
           "reason": "FastVideo main (2b164405c3d1, 2026-10-07) registers Wan2.2-T2V-A14B (examples/serving/openai_wan22_t2v_a14b.yaml), but this harness integrates FastVideo for MiniMax-H3 only (2026-10-08); no command validated."
         }
       },
+      "video_duration_s": 5.0625,
       "winner": "sglang",
       "winner_speedup": "1.05x"
     },
@@ -376,20 +426,26 @@
       "details": "1920x1088x121f · 8 steps · cfg 1",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "b300-auto-bcg",
           "status": "ok",
-          "latency_s": 5.221,
+          "latency_s": 5.09,
+          "usd_per_clip": 0.0156,
+          "usd_per_video_min": 0.1851,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 2,
-          "profile": "blackwell-2gpu-distilled-usp2",
+          "profile": "b300-2gpu-distilled-usp2-a2a",
           "status": "ok",
-          "latency_s": 5.861,
-          "ratio_to_sglang": 1.123
+          "latency_s": 5.541,
+          "usd_per_clip": 0.0169,
+          "usd_per_video_min": 0.2015,
+          "ratio_to_sglang": 1.089
         },
         "lightx2v": {
           "status": "unsupported",
@@ -408,52 +464,9 @@
           "reason": "FastVideo main (fa2d1324) registers LTX-2.5 distilled (FastVideo/LTX-2.5-Distilled-Diffusers, preset ltx2_5_distilled_two_stage), but this harness integrates FastVideo for MiniMax-H3 only (2026-10-08); no command validated."
         }
       },
+      "video_duration_s": 5.0417,
       "winner": "sglang",
-      "winner_speedup": "1.12x"
-    },
-    {
-      "case_id": "cosmos3_nano_t2i_720p",
-      "case": "Cosmos3-Nano T2I 720p · 2 GPUs",
-      "details": "1280x720 · 35 steps · cfg 6",
-      "gpus": "2 GPU",
-      "mode": "single_e2e",
-      "cells": {
-        "sglang": {
-          "gpus": 2,
-          "profile": "blackwell-2gpu-cfg-parallel",
-          "status": "ok",
-          "latency_s": 0.528,
-          "ratio_to_sglang": 1.0
-        },
-        "vllm-omni": {
-          "gpus": 2,
-          "profile": "blackwell-cudnn-static",
-          "status": "ok",
-          "latency_s": 0.592,
-          "ratio_to_sglang": 1.121
-        },
-        "lightx2v": {
-          "status": "failed",
-          "reason": "500 Server Error: Internal Server Error for url: http://127.0.0.1:61016/v1/tasks/image/sync?poll_interval_seconds=0.02 -- {\"detail\":\"Image inference did not return an encodable image.\"}"
-        },
-        "trtllm-visual": {
-          "gpus": 2,
-          "profile": "default",
-          "status": "ok",
-          "latency_s": 0.599,
-          "ratio_to_sglang": 1.134
-        },
-        "comfyui": {
-          "status": "unsupported",
-          "reason": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25."
-        },
-        "fastvideo": {
-          "status": "unsupported",
-          "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
-        }
-      },
-      "winner": "sglang",
-      "winner_speedup": "1.12x"
+      "winner_speedup": "1.09x"
     },
     {
       "case_id": "cosmos3_nano_t2v_720p_189f",
@@ -461,34 +474,44 @@
       "details": "1280x720x189f · 35 steps · cfg 6",
       "gpus": "4 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 4,
           "profile": "b300-noexp",
           "status": "ok",
-          "latency_s": 22.807,
+          "latency_s": 22.732,
+          "usd_per_clip": 0.1389,
+          "usd_per_video_min": 1.0584,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 4,
-          "profile": "blackwell-cudnn-vaepp",
+          "profile": "b300-cudnn-vaepp-a2a",
           "status": "ok",
-          "latency_s": 26.29,
-          "ratio_to_sglang": 1.153
+          "latency_s": 25.41,
+          "usd_per_clip": 0.1553,
+          "usd_per_video_min": 1.1831,
+          "ratio_to_sglang": 1.118
         },
         "lightx2v": {
           "gpus": 4,
           "profile": "blackwell-cfg2-sp2-sdpa",
           "status": "ok",
-          "latency_s": 44.559,
-          "ratio_to_sglang": 1.954
+          "latency_s": 42.375,
+          "usd_per_clip": 0.259,
+          "usd_per_video_min": 1.973,
+          "ratio_to_sglang": 1.864
         },
         "trtllm-visual": {
           "gpus": 4,
           "profile": "default",
           "status": "ok",
-          "latency_s": 25.861,
-          "ratio_to_sglang": 1.134
+          "latency_s": 25.39,
+          "usd_per_clip": 0.1552,
+          "usd_per_video_min": 1.1822,
+          "ratio_to_sglang": 1.117
         },
         "comfyui": {
           "status": "unsupported",
@@ -499,55 +522,9 @@
           "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
         }
       },
+      "video_duration_s": 7.875,
       "winner": "sglang",
-      "winner_speedup": "1.13x"
-    },
-    {
-      "case_id": "cosmos3_nano_i2v_720p_189f",
-      "case": "Cosmos3-Nano I2V 720p · 4 GPUs",
-      "details": "1280x720x189f · 35 steps · cfg 6",
-      "gpus": "4 GPU",
-      "mode": "single_e2e",
-      "cells": {
-        "sglang": {
-          "gpus": 4,
-          "profile": "b300-noexp",
-          "status": "ok",
-          "latency_s": 22.807,
-          "ratio_to_sglang": 1.0
-        },
-        "vllm-omni": {
-          "gpus": 4,
-          "profile": "blackwell-cudnn-vaepp",
-          "status": "ok",
-          "latency_s": 25.804,
-          "ratio_to_sglang": 1.131
-        },
-        "lightx2v": {
-          "gpus": 4,
-          "profile": "blackwell-cfg2-sp2-sdpa",
-          "status": "ok",
-          "latency_s": 47.052,
-          "ratio_to_sglang": 2.063
-        },
-        "trtllm-visual": {
-          "gpus": 4,
-          "profile": "default",
-          "status": "ok",
-          "latency_s": 27.876,
-          "ratio_to_sglang": 1.222
-        },
-        "comfyui": {
-          "status": "unsupported",
-          "reason": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25."
-        },
-        "fastvideo": {
-          "status": "unsupported",
-          "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
-        }
-      },
-      "winner": "sglang",
-      "winner_speedup": "1.13x"
+      "winner_speedup": "1.12x"
     },
     {
       "case_id": "minimax_h3_t2va_5s",
@@ -555,52 +532,67 @@
       "details": "1344x768x124f · 50 steps · cfg ?",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "b300-noexp",
           "status": "ok",
-          "latency_s": 62.342,
+          "latency_s": 62.286,
+          "usd_per_clip": 0.1903,
+          "usd_per_video_min": 2.2101,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 2,
-          "profile": "blackwell-2gpu-static",
+          "profile": "b300-2gpu-usp2-static-a2a",
           "status": "ok",
-          "latency_s": 67.404,
-          "ratio_to_sglang": 1.081
+          "latency_s": 64.017,
+          "usd_per_clip": 0.1956,
+          "usd_per_video_min": 2.2716,
+          "ratio_to_sglang": 1.028
         },
         "lightx2v": {
           "gpus": 2,
-          "profile": "blackwell-sp2-sdpa",
+          "profile": "b300-sp2-sdpa-fusion-vaec",
           "status": "ok",
-          "latency_s": 71.758,
-          "ratio_to_sglang": 1.151
+          "latency_s": 68.727,
+          "usd_per_clip": 0.21,
+          "usd_per_video_min": 2.4387,
+          "ratio_to_sglang": 1.103
         },
         "trtllm-visual": {
           "gpus": 2,
-          "profile": "blackwell-omp8",
+          "profile": "b300-omp8-async",
           "status": "ok",
-          "latency_s": 68.334,
-          "ratio_to_sglang": 1.096
+          "latency_s": 65.687,
+          "usd_per_clip": 0.2007,
+          "usd_per_video_min": 2.3308,
+          "ratio_to_sglang": 1.055
         },
         "comfyui": {
           "gpus": 1,
           "profile": "blackwell-gpuonly",
           "status": "ok",
-          "latency_s": 307.046,
-          "ratio_to_sglang": 4.925
+          "latency_s": 307.287,
+          "usd_per_clip": 0.4695,
+          "usd_per_video_min": 5.4518,
+          "ratio_to_sglang": 4.933
         },
         "fastvideo": {
           "gpus": 2,
           "profile": "blackwell-2gpu",
           "status": "ok",
-          "latency_s": 75.105,
-          "ratio_to_sglang": 1.205
+          "latency_s": 73.269,
+          "usd_per_clip": 0.2239,
+          "usd_per_video_min": 2.5999,
+          "ratio_to_sglang": 1.176
         }
       },
+      "video_duration_s": 5.1667,
       "winner": "sglang",
-      "winner_speedup": "1.08x"
+      "winner_speedup": "1.03x"
     },
     {
       "case_id": "minimax_h3_t2va_5s_4gpu",
@@ -608,34 +600,44 @@
       "details": "1344x768x124f · 50 steps · cfg ?",
       "gpus": "4 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 4,
           "profile": "b300-noexp",
           "status": "ok",
-          "latency_s": 31.638,
+          "latency_s": 31.657,
+          "usd_per_clip": 0.1935,
+          "usd_per_video_min": 2.2466,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 4,
-          "profile": "blackwell-4gpu-static",
+          "profile": "b300-4gpu-static-a2a",
           "status": "ok",
-          "latency_s": 36.751,
-          "ratio_to_sglang": 1.162
+          "latency_s": 33.182,
+          "usd_per_clip": 0.2028,
+          "usd_per_video_min": 2.3548,
+          "ratio_to_sglang": 1.048
         },
         "lightx2v": {
           "gpus": 4,
-          "profile": "blackwell-sp4-sdpa",
+          "profile": "b300-sp4-sdpa-fusion-vaec",
           "status": "ok",
-          "latency_s": 36.973,
-          "ratio_to_sglang": 1.169
+          "latency_s": 35.482,
+          "usd_per_clip": 0.2168,
+          "usd_per_video_min": 2.5181,
+          "ratio_to_sglang": 1.121
         },
         "trtllm-visual": {
           "gpus": 4,
-          "profile": "blackwell-fa4-omp8",
+          "profile": "b300-fa4-omp8-async",
           "status": "ok",
-          "latency_s": 36.505,
-          "ratio_to_sglang": 1.154
+          "latency_s": 34.528,
+          "usd_per_clip": 0.211,
+          "usd_per_video_min": 2.4504,
+          "ratio_to_sglang": 1.091
         },
         "comfyui": {
           "status": "not_run",
@@ -645,12 +647,15 @@
           "gpus": 4,
           "profile": "blackwell-4gpu",
           "status": "ok",
-          "latency_s": 48.851,
-          "ratio_to_sglang": 1.544
+          "latency_s": 47.972,
+          "usd_per_clip": 0.2932,
+          "usd_per_video_min": 3.4044,
+          "ratio_to_sglang": 1.515
         }
       },
+      "video_duration_s": 5.1667,
       "winner": "sglang",
-      "winner_speedup": "1.15x"
+      "winner_speedup": "1.05x"
     },
     {
       "case_id": "minimax_h3_ref2va_5s",
@@ -658,119 +663,138 @@
       "details": "1344x768x124f · 50 steps · cfg ?",
       "gpus": "2 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
           "gpus": 2,
           "profile": "b300-noexp",
           "status": "ok",
-          "latency_s": 95.844,
+          "latency_s": 95.599,
+          "usd_per_clip": 0.2921,
+          "usd_per_video_min": 3.3922,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
           "gpus": 2,
-          "profile": "blackwell-2gpu-static",
+          "profile": "b300-2gpu-usp2-static-a2a",
           "status": "ok",
-          "latency_s": 103.24,
-          "ratio_to_sglang": 1.077
+          "latency_s": 98.649,
+          "usd_per_clip": 0.3014,
+          "usd_per_video_min": 3.5004,
+          "ratio_to_sglang": 1.032
         },
         "lightx2v": {
           "gpus": 2,
-          "profile": "blackwell-sp2-sdpa",
+          "profile": "b300-sp2-sdpa-fusion-vaec",
           "status": "ok",
-          "latency_s": 113.84,
-          "ratio_to_sglang": 1.188
+          "latency_s": 105.33,
+          "usd_per_clip": 0.3218,
+          "usd_per_video_min": 3.7375,
+          "ratio_to_sglang": 1.102
         },
         "trtllm-visual": {
           "gpus": 2,
           "profile": "blackwell-fa4-omp8",
           "status": "ok",
-          "latency_s": 106.329,
-          "ratio_to_sglang": 1.109
+          "latency_s": 104.649,
+          "usd_per_clip": 0.3198,
+          "usd_per_video_min": 3.7133,
+          "ratio_to_sglang": 1.095
         },
         "comfyui": {
           "gpus": 1,
           "profile": "blackwell-gpuonly",
           "status": "ok",
-          "latency_s": 518.199,
-          "ratio_to_sglang": 5.407
+          "latency_s": 517.627,
+          "usd_per_clip": 0.7908,
+          "usd_per_video_min": 9.1836,
+          "ratio_to_sglang": 5.415
         },
         "fastvideo": {
           "gpus": 2,
           "profile": "blackwell-2gpu",
           "status": "ok",
-          "latency_s": 110.498,
-          "ratio_to_sglang": 1.153
+          "latency_s": 107.802,
+          "usd_per_clip": 0.3294,
+          "usd_per_video_min": 3.8252,
+          "ratio_to_sglang": 1.128
         }
       },
+      "video_duration_s": 5.1667,
       "winner": "sglang",
-      "winner_speedup": "1.08x"
+      "winner_speedup": "1.03x"
     },
     {
-      "case_id": "minimax_h3_fasth3_v2_t2va_5s",
-      "case": "FastH3 8-Step V2 T2V+A (distilled) · 4 GPUs",
-      "details": "1344x768x124f · 8 steps · cfg ?",
-      "gpus": "4 GPU",
+      "case_id": "vidu_s3_avatar_mini_1gpu",
+      "case": "Vidu S3 Avatar Mini (49f, 24fps) · 1 GPU",
+      "details": "768x1376x49f · 1 steps · cfg ?",
+      "gpus": "1 GPU",
       "mode": "single_e2e",
+      "modality": "video",
+      "tco_unit": "$/video-min",
       "cells": {
         "sglang": {
-          "gpus": 4,
+          "gpus": 1,
           "profile": "default",
           "status": "ok",
-          "latency_s": 5.07,
+          "latency_s": 3.434,
+          "usd_per_clip": 0.0052,
+          "usd_per_video_min": 0.1542,
           "ratio_to_sglang": 1.0
         },
         "vllm-omni": {
-          "gpus": 4,
+          "gpus": 1,
           "profile": "default",
           "status": "ok",
-          "latency_s": 7.738,
-          "ratio_to_sglang": 1.526
+          "latency_s": 11.218,
+          "usd_per_clip": 0.0171,
+          "usd_per_video_min": 0.5037,
+          "ratio_to_sglang": 3.267
         },
         "lightx2v": {
           "status": "unsupported",
-          "reason": "Checked 2026-10-08 against LightX2V main 0c2edc12 (2026-10-05): LightX2V cannot serve this checkpoint under its trained contract (fastvideo_inference.json). V2 is trained for VIDEO_SPARSE_ATTN_H3 at 0.8 sparsity on 64-token tiles, and LightX2V has no VSA backend (its sparse attentions -- Sparge, SVG, radial, NBHD, Sol-Attn, sparse Sage/FA4 -- are other methods; dense attention would run a different model). Its H3 scheduler builds only a uniform shifted grid from infer_steps, so the explicit rungs [999, 874, ..., 125] cannot be given (an 8-step grid starts at 1000). LightX2V's own few-step H3 paths (configs/minimax_h3/dmd/: 4- and 8-step LoRAs on the base checkpoint, mostly FP8/INT8) are a different distillation, not this checkpoint, and are not substituted."
+          "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Vidu S3 runner or config exists in LightX2V."
         },
         "trtllm-visual": {
           "status": "unsupported",
-          "reason": "trtllm-visual's tracked scope in this harness is image cases; H3 is a video+audio model."
+          "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Vidu S3 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
         },
         "comfyui": {
-          "status": "no_profile",
-          "reason": "Comfy-Org/workflow_templates templates/video_fastvideo_fasth3_t2v.json exists (since 2026-09-22), but it runs int8 dense attention and VSA keeping 10% of tiles from step 0.2 -- a different numeric class and a different sparsity from the case's BF16 VSA at the trained 80% (64-token tiles). Re-checked 2026-10-22."
+          "status": "unsupported",
+          "reason": "Checked 2026-12-19 against ComfyUI master (3345662d7ab1): no Vidu S3 local model loader or nodes exist in ComfyUI core (only closed-API partner nodes)."
         },
         "fastvideo": {
-          "gpus": 4,
-          "profile": "blackwell-4gpu",
-          "status": "ok",
-          "latency_s": 9.294,
-          "ratio_to_sglang": 1.833
+          "status": "unsupported",
+          "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Vidu S3 pipeline exists in FastVideo."
         }
       },
+      "video_duration_s": 2.0417,
       "winner": "sglang",
-      "winner_speedup": "1.53x"
+      "winner_speedup": "3.27x"
     }
   ],
   "sections": [
     {
-      "id": "b300x4-20261116_single_e2e",
-      "run": "b300x4-20261116",
+      "id": "b300x4-full-20261219_single_e2e",
+      "run": "b300x4-full-20261219",
       "run_label": "4xB300 cross-framework (latest-vs-latest)",
-      "date": "2026-11-17",
+      "date": "2026-12-19",
       "gpu": "4x NVIDIA B300 288GB",
       "title": "4xB300 cross-framework (latest-vs-latest)",
-      "subtitle": "Steady-state single-request latency, best lossless config per framework (compile on, no caches, no quantization). SGLang-Diffusion fastest in 15/15 comparable cases.",
+      "subtitle": "Steady-state single-request latency, best lossless config per framework (compile on, no caches, no quantization). SGLang-Diffusion fastest in 12/13 comparable cases.",
       "mode": "single_e2e",
       "framework_versions": {
-        "sglang": "0.0.0.dev1+g0b098e127 @ 25c1c4394",
-        "vllm-omni": "vllm-omni 0.33.0rc2.dev319+g24e547284 + vllm 0.33.0",
-        "lightx2v": "lightx2v 0.5.0 @ 395e2ac49",
-        "trtllm-visual": "tensorrt_llm 1.4.0rc3",
-        "comfyui": "ComfyUI @ a308f3f1d + torch 2.14.1+cu130",
-        "fastvideo": "FastVideo @ c938a8aa2 + fastvideo-kernel 0.3.5"
+        "sglang": "0.0.0.dev1+g2e64d25d1 @ e0a9f8f71",
+        "vllm-omni": "vllm-omni 0.35.0rc2.dev233+gb839226cd + vllm 0.35.0",
+        "lightx2v": "lightx2v 0.5.0 @ a013679ea",
+        "trtllm-visual": "tensorrt_llm 1.4.0rc7",
+        "comfyui": "ComfyUI @ 3345662d7 + torch 2.14.1+cu130",
+        "fastvideo": "FastVideo @ 4c41c9999 + fastvideo-kernel 0.3.5"
       },
       "summary": {
-        "sglang_wins": 15,
-        "comparable": 15
+        "sglang_wins": 12,
+        "comparable": 13
       },
       "rows": [
         {
@@ -779,40 +803,52 @@
           "details": "1024x1024 · 50 steps · cfg 3.5",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "default",
               "status": "ok",
-              "latency_s": 2.086,
+              "latency_s": 1.909,
+              "usd_per_1k_images": 5.8331,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
-              "status": "unsupported",
-              "reason": "No FLUX.3 pipeline on vLLM-Omni main (2026-10-16). It is in the open, approved PR vllm-project/vllm-omni#9007; reclassify once it merges. Measured pre-merge on 2xH200 2026-10-16 at head 389a02a149ce with vllm==0.31.0 (the head's docker/Dockerfile.ci): CFG parallel 2 4.534 s, one GPU 9.101 s (regional compile, FLASH_ATTN). Its FLUX.3 loader reads only a local package directory (model_path = the snapshot dir), and requests need --served-model-name set to the case model."
+              "gpus": 2,
+              "profile": "b300-cfg2-static-flashinfer",
+              "status": "ok",
+              "latency_s": 1.867,
+              "usd_per_1k_images": 5.7047,
+              "ratio_to_sglang": 0.978
             },
             "lightx2v": {
               "status": "unsupported",
               "reason": "LightX2V main has no FLUX.3 serving path (2026-10-15): no flux3 / flux-3-image code or PR in ModelTC/LightX2V; its FLUX coverage ends at FLUX.2."
             },
             "trtllm-visual": {
-              "status": "unsupported",
-              "reason": "No FLUX.3 pipeline on TensorRT-LLM main (2026-10-16); NVIDIA/TensorRT-LLM#20430 adds it and is still a draft."
+              "gpus": 2,
+              "profile": "default",
+              "status": "ok",
+              "latency_s": 2.063,
+              "usd_per_1k_images": 6.3036,
+              "ratio_to_sglang": 1.081
             },
             "comfyui": {
               "gpus": 2,
               "profile": "default",
               "status": "ok",
-              "latency_s": 3.255,
-              "ratio_to_sglang": 1.56
+              "latency_s": 3.096,
+              "usd_per_1k_images": 9.46,
+              "ratio_to_sglang": 1.622
             },
             "fastvideo": {
               "status": "unsupported",
               "reason": "FastVideo main has no FLUX.3 pipeline (2026-10-15): no flux3 code in hao-ai-lab/FastVideo."
             }
           },
-          "winner": "sglang",
-          "winner_speedup": "1.56x"
+          "winner": "vllm-omni",
+          "winner_speedup": "1.02x"
         },
         {
           "case_id": "qwen_image_21_t2i_1024",
@@ -820,27 +856,32 @@
           "details": "1024x1024 · 40 steps · cfg 1",
           "gpus": "1 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 1,
               "profile": "b300-1gpu-resident-fa-async-save",
               "status": "ok",
-              "latency_s": 2.13,
+              "latency_s": 2.164,
+              "usd_per_1k_images": 3.3061,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 1,
               "profile": "blackwell-cudnn-static",
               "status": "ok",
-              "latency_s": 2.44,
-              "ratio_to_sglang": 1.146
+              "latency_s": 2.373,
+              "usd_per_1k_images": 3.6254,
+              "ratio_to_sglang": 1.097
             },
             "lightx2v": {
               "gpus": 1,
-              "profile": "blackwell-sdpa",
+              "profile": "b300-sdpa-noprof",
               "status": "ok",
-              "latency_s": 2.478,
-              "ratio_to_sglang": 1.163
+              "latency_s": 2.452,
+              "usd_per_1k_images": 3.7461,
+              "ratio_to_sglang": 1.133
             },
             "trtllm-visual": {
               "status": "unsupported",
@@ -850,8 +891,9 @@
               "gpus": 1,
               "profile": "blackwell-gpuonly-compile",
               "status": "ok",
-              "latency_s": 3.045,
-              "ratio_to_sglang": 1.43
+              "latency_s": 2.999,
+              "usd_per_1k_images": 4.5818,
+              "ratio_to_sglang": 1.386
             },
             "fastvideo": {
               "status": "unsupported",
@@ -859,7 +901,7 @@
             }
           },
           "winner": "sglang",
-          "winner_speedup": "1.15x"
+          "winner_speedup": "1.10x"
         },
         {
           "case_id": "qwen_image_21_t2i_1024_2gpu",
@@ -867,20 +909,24 @@
           "details": "1024x1024 · 40 steps · cfg 1",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "gb300-2gpu-tp2",
               "status": "ok",
-              "latency_s": 1.319,
+              "latency_s": 1.316,
+              "usd_per_1k_images": 4.0211,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
-              "profile": "blackwell-cudnn-static",
+              "profile": "b300-usp2-static-a2a",
               "status": "ok",
-              "latency_s": 1.453,
-              "ratio_to_sglang": 1.102
+              "latency_s": 1.604,
+              "usd_per_1k_images": 4.9011,
+              "ratio_to_sglang": 1.219
             },
             "lightx2v": {
               "status": "no_profile",
@@ -900,7 +946,7 @@
             }
           },
           "winner": "sglang",
-          "winner_speedup": "1.10x"
+          "winner_speedup": "1.22x"
         },
         {
           "case_id": "qwen_image_21_edit_1024",
@@ -908,20 +954,24 @@
           "details": "1024x1024 · 40 steps · cfg 1",
           "gpus": "1 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 1,
               "profile": "b200-1gpu-resident-fa",
               "status": "ok",
-              "latency_s": 2.562,
+              "latency_s": 2.561,
+              "usd_per_1k_images": 3.9126,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 1,
               "profile": "blackwell-cudnn-static",
               "status": "ok",
-              "latency_s": 2.951,
-              "ratio_to_sglang": 1.152
+              "latency_s": 2.906,
+              "usd_per_1k_images": 4.4397,
+              "ratio_to_sglang": 1.135
             },
             "lightx2v": {
               "status": "no_profile",
@@ -941,7 +991,7 @@
             }
           },
           "winner": "sglang",
-          "winner_speedup": "1.15x"
+          "winner_speedup": "1.13x"
         },
         {
           "case_id": "zimage_turbo_t2i_1024",
@@ -949,27 +999,32 @@
           "details": "1024x1024 · 9 steps · cfg 0",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "b300-speed",
               "status": "ok",
-              "latency_s": 0.317,
+              "latency_s": 0.327,
+              "usd_per_1k_images": 0.9992,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
               "profile": "blackwell-tp2-static",
               "status": "ok",
-              "latency_s": 0.457,
-              "ratio_to_sglang": 1.442
+              "latency_s": 0.472,
+              "usd_per_1k_images": 1.4422,
+              "ratio_to_sglang": 1.443
             },
             "lightx2v": {
               "gpus": 2,
               "profile": "blackwell-fa2-fusion",
               "status": "ok",
-              "latency_s": 0.852,
-              "ratio_to_sglang": 2.688
+              "latency_s": 0.871,
+              "usd_per_1k_images": 2.6614,
+              "ratio_to_sglang": 2.664
             },
             "trtllm-visual": {
               "status": "not_run",
@@ -979,8 +1034,9 @@
               "gpus": 1,
               "profile": "blackwell-gpuonly",
               "status": "ok",
-              "latency_s": 0.84,
-              "ratio_to_sglang": 2.65
+              "latency_s": 0.86,
+              "usd_per_1k_images": 1.3139,
+              "ratio_to_sglang": 2.63
             },
             "fastvideo": {
               "status": "no_profile",
@@ -991,45 +1047,53 @@
           "winner_speedup": "1.44x"
         },
         {
-          "case_id": "ideogram4_t2i_1024_2gpu_tp",
-          "case": "Ideogram-4 (FP8) T2I · 2 GPUs",
-          "details": "1024x1024 · 20 steps · cfg ?",
-          "gpus": "2 GPU",
+          "case_id": "krea2_turbo_t2i_1024",
+          "case": "Krea-2 Turbo T2I 1024 · 1 GPU",
+          "details": "1024x1024 · 8 steps · cfg 1",
+          "gpus": "1 GPU",
           "mode": "single_e2e",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
-              "gpus": 2,
-              "profile": "b300-speed",
+              "gpus": 1,
+              "profile": "default",
               "status": "ok",
-              "latency_s": 1.939,
+              "latency_s": 0.833,
+              "usd_per_1k_images": 1.2726,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
-              "status": "unsupported",
-              "reason": "Latest vLLM-Omni has no Ideogram-4 serving path (image-gen coverage is FLUX/Qwen-Image/Wan)."
+              "gpus": 1,
+              "profile": "blackwell-cudnn-static",
+              "status": "ok",
+              "latency_s": 0.941,
+              "usd_per_1k_images": 1.4376,
+              "ratio_to_sglang": 1.13
             },
             "lightx2v": {
               "status": "unsupported",
-              "reason": "Latest LightX2V has no Ideogram-4 serving path."
+              "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Krea-2 runner or config exists in LightX2V."
             },
             "trtllm-visual": {
               "status": "unsupported",
-              "reason": "Latest TensorRT-LLM VisualGen has no Ideogram-4 serving path (coverage is FLUX/Wan/LTX-2/Qwen-Image/Cosmos3)."
+              "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Krea-2 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
             },
             "comfyui": {
               "gpus": 1,
-              "profile": "blackwell-gpuonly-compile",
+              "profile": "default",
               "status": "ok",
-              "latency_s": 3.685,
-              "ratio_to_sglang": 1.9
+              "latency_s": 1.305,
+              "usd_per_1k_images": 1.9937,
+              "ratio_to_sglang": 1.567
             },
             "fastvideo": {
               "status": "unsupported",
-              "reason": "No Ideogram pipeline in FastVideo main (2b164405c3d1, 2026-10-07)."
+              "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Krea-2 pipeline exists in FastVideo."
             }
           },
           "winner": "sglang",
-          "winner_speedup": "1.90x"
+          "winner_speedup": "1.13x"
         },
         {
           "case_id": "wan22_t2v_a14b_720p",
@@ -1037,47 +1101,60 @@
           "details": "1280x720x81f · 40 steps · cfg 4",
           "gpus": "4 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 4,
               "profile": "b300-noexp",
               "status": "ok",
-              "latency_s": 89.552,
+              "latency_s": 89.272,
+              "usd_per_clip": 0.5456,
+              "usd_per_video_min": 6.4658,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 4,
-              "profile": "blackwell-4gpu-cfg2-usp2-vaepp-devpost",
+              "profile": "b300-4gpu-cfg2-usp2-a2a-preencode",
               "status": "ok",
-              "latency_s": 97.824,
-              "ratio_to_sglang": 1.092
+              "latency_s": 93.762,
+              "usd_per_clip": 0.573,
+              "usd_per_video_min": 6.791,
+              "ratio_to_sglang": 1.05
             },
             "lightx2v": {
               "gpus": 4,
-              "profile": "blackwell-sdpa",
+              "profile": "b300-sdpa-vae-compile",
               "status": "ok",
-              "latency_s": 100.441,
-              "ratio_to_sglang": 1.122
+              "latency_s": 98.698,
+              "usd_per_clip": 0.6032,
+              "usd_per_video_min": 7.1485,
+              "ratio_to_sglang": 1.106
             },
             "trtllm-visual": {
               "gpus": 4,
               "profile": "blackwell-cudnn",
               "status": "ok",
-              "latency_s": 94.086,
-              "ratio_to_sglang": 1.051
+              "latency_s": 93.517,
+              "usd_per_clip": 0.5715,
+              "usd_per_video_min": 6.7732,
+              "ratio_to_sglang": 1.048
             },
             "comfyui": {
               "gpus": 2,
               "profile": "blackwell-gpuonly",
               "status": "ok",
-              "latency_s": 521.849,
-              "ratio_to_sglang": 5.827
+              "latency_s": 523.056,
+              "usd_per_clip": 1.5982,
+              "usd_per_video_min": 18.9419,
+              "ratio_to_sglang": 5.859
             },
             "fastvideo": {
               "status": "no_profile",
               "reason": "FastVideo main (2b164405c3d1, 2026-10-07) registers Wan2.2-T2V-A14B (examples/serving/openai_wan22_t2v_a14b.yaml), but this harness integrates FastVideo for MiniMax-H3 only (2026-10-08); no command validated."
             }
           },
+          "video_duration_s": 5.0625,
           "winner": "sglang",
           "winner_speedup": "1.05x"
         },
@@ -1087,20 +1164,26 @@
           "details": "1920x1088x121f · 8 steps · cfg 1",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "b300-auto-bcg",
               "status": "ok",
-              "latency_s": 5.221,
+              "latency_s": 5.09,
+              "usd_per_clip": 0.0156,
+              "usd_per_video_min": 0.1851,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
-              "profile": "blackwell-2gpu-distilled-usp2",
+              "profile": "b300-2gpu-distilled-usp2-a2a",
               "status": "ok",
-              "latency_s": 5.861,
-              "ratio_to_sglang": 1.123
+              "latency_s": 5.541,
+              "usd_per_clip": 0.0169,
+              "usd_per_video_min": 0.2015,
+              "ratio_to_sglang": 1.089
             },
             "lightx2v": {
               "status": "unsupported",
@@ -1119,52 +1202,9 @@
               "reason": "FastVideo main (fa2d1324) registers LTX-2.5 distilled (FastVideo/LTX-2.5-Distilled-Diffusers, preset ltx2_5_distilled_two_stage), but this harness integrates FastVideo for MiniMax-H3 only (2026-10-08); no command validated."
             }
           },
+          "video_duration_s": 5.0417,
           "winner": "sglang",
-          "winner_speedup": "1.12x"
-        },
-        {
-          "case_id": "cosmos3_nano_t2i_720p",
-          "case": "Cosmos3-Nano T2I 720p · 2 GPUs",
-          "details": "1280x720 · 35 steps · cfg 6",
-          "gpus": "2 GPU",
-          "mode": "single_e2e",
-          "cells": {
-            "sglang": {
-              "gpus": 2,
-              "profile": "blackwell-2gpu-cfg-parallel",
-              "status": "ok",
-              "latency_s": 0.528,
-              "ratio_to_sglang": 1.0
-            },
-            "vllm-omni": {
-              "gpus": 2,
-              "profile": "blackwell-cudnn-static",
-              "status": "ok",
-              "latency_s": 0.592,
-              "ratio_to_sglang": 1.121
-            },
-            "lightx2v": {
-              "status": "failed",
-              "reason": "500 Server Error: Internal Server Error for url: http://127.0.0.1:61016/v1/tasks/image/sync?poll_interval_seconds=0.02 -- {\"detail\":\"Image inference did not return an encodable image.\"}"
-            },
-            "trtllm-visual": {
-              "gpus": 2,
-              "profile": "default",
-              "status": "ok",
-              "latency_s": 0.599,
-              "ratio_to_sglang": 1.134
-            },
-            "comfyui": {
-              "status": "unsupported",
-              "reason": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25."
-            },
-            "fastvideo": {
-              "status": "unsupported",
-              "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
-            }
-          },
-          "winner": "sglang",
-          "winner_speedup": "1.12x"
+          "winner_speedup": "1.09x"
         },
         {
           "case_id": "cosmos3_nano_t2v_720p_189f",
@@ -1172,34 +1212,44 @@
           "details": "1280x720x189f · 35 steps · cfg 6",
           "gpus": "4 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 4,
               "profile": "b300-noexp",
               "status": "ok",
-              "latency_s": 22.807,
+              "latency_s": 22.732,
+              "usd_per_clip": 0.1389,
+              "usd_per_video_min": 1.0584,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 4,
-              "profile": "blackwell-cudnn-vaepp",
+              "profile": "b300-cudnn-vaepp-a2a",
               "status": "ok",
-              "latency_s": 26.29,
-              "ratio_to_sglang": 1.153
+              "latency_s": 25.41,
+              "usd_per_clip": 0.1553,
+              "usd_per_video_min": 1.1831,
+              "ratio_to_sglang": 1.118
             },
             "lightx2v": {
               "gpus": 4,
               "profile": "blackwell-cfg2-sp2-sdpa",
               "status": "ok",
-              "latency_s": 44.559,
-              "ratio_to_sglang": 1.954
+              "latency_s": 42.375,
+              "usd_per_clip": 0.259,
+              "usd_per_video_min": 1.973,
+              "ratio_to_sglang": 1.864
             },
             "trtllm-visual": {
               "gpus": 4,
               "profile": "default",
               "status": "ok",
-              "latency_s": 25.861,
-              "ratio_to_sglang": 1.134
+              "latency_s": 25.39,
+              "usd_per_clip": 0.1552,
+              "usd_per_video_min": 1.1822,
+              "ratio_to_sglang": 1.117
             },
             "comfyui": {
               "status": "unsupported",
@@ -1210,55 +1260,9 @@
               "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
             }
           },
+          "video_duration_s": 7.875,
           "winner": "sglang",
-          "winner_speedup": "1.13x"
-        },
-        {
-          "case_id": "cosmos3_nano_i2v_720p_189f",
-          "case": "Cosmos3-Nano I2V 720p · 4 GPUs",
-          "details": "1280x720x189f · 35 steps · cfg 6",
-          "gpus": "4 GPU",
-          "mode": "single_e2e",
-          "cells": {
-            "sglang": {
-              "gpus": 4,
-              "profile": "b300-noexp",
-              "status": "ok",
-              "latency_s": 22.807,
-              "ratio_to_sglang": 1.0
-            },
-            "vllm-omni": {
-              "gpus": 4,
-              "profile": "blackwell-cudnn-vaepp",
-              "status": "ok",
-              "latency_s": 25.804,
-              "ratio_to_sglang": 1.131
-            },
-            "lightx2v": {
-              "gpus": 4,
-              "profile": "blackwell-cfg2-sp2-sdpa",
-              "status": "ok",
-              "latency_s": 47.052,
-              "ratio_to_sglang": 2.063
-            },
-            "trtllm-visual": {
-              "gpus": 4,
-              "profile": "default",
-              "status": "ok",
-              "latency_s": 27.876,
-              "ratio_to_sglang": 1.222
-            },
-            "comfyui": {
-              "status": "unsupported",
-              "reason": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25."
-            },
-            "fastvideo": {
-              "status": "unsupported",
-              "reason": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
-            }
-          },
-          "winner": "sglang",
-          "winner_speedup": "1.13x"
+          "winner_speedup": "1.12x"
         },
         {
           "case_id": "minimax_h3_t2va_5s",
@@ -1266,52 +1270,67 @@
           "details": "1344x768x124f · 50 steps · cfg ?",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "b300-noexp",
               "status": "ok",
-              "latency_s": 62.342,
+              "latency_s": 62.286,
+              "usd_per_clip": 0.1903,
+              "usd_per_video_min": 2.2101,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
-              "profile": "blackwell-2gpu-static",
+              "profile": "b300-2gpu-usp2-static-a2a",
               "status": "ok",
-              "latency_s": 67.404,
-              "ratio_to_sglang": 1.081
+              "latency_s": 64.017,
+              "usd_per_clip": 0.1956,
+              "usd_per_video_min": 2.2716,
+              "ratio_to_sglang": 1.028
             },
             "lightx2v": {
               "gpus": 2,
-              "profile": "blackwell-sp2-sdpa",
+              "profile": "b300-sp2-sdpa-fusion-vaec",
               "status": "ok",
-              "latency_s": 71.758,
-              "ratio_to_sglang": 1.151
+              "latency_s": 68.727,
+              "usd_per_clip": 0.21,
+              "usd_per_video_min": 2.4387,
+              "ratio_to_sglang": 1.103
             },
             "trtllm-visual": {
               "gpus": 2,
-              "profile": "blackwell-omp8",
+              "profile": "b300-omp8-async",
               "status": "ok",
-              "latency_s": 68.334,
-              "ratio_to_sglang": 1.096
+              "latency_s": 65.687,
+              "usd_per_clip": 0.2007,
+              "usd_per_video_min": 2.3308,
+              "ratio_to_sglang": 1.055
             },
             "comfyui": {
               "gpus": 1,
               "profile": "blackwell-gpuonly",
               "status": "ok",
-              "latency_s": 307.046,
-              "ratio_to_sglang": 4.925
+              "latency_s": 307.287,
+              "usd_per_clip": 0.4695,
+              "usd_per_video_min": 5.4518,
+              "ratio_to_sglang": 4.933
             },
             "fastvideo": {
               "gpus": 2,
               "profile": "blackwell-2gpu",
               "status": "ok",
-              "latency_s": 75.105,
-              "ratio_to_sglang": 1.205
+              "latency_s": 73.269,
+              "usd_per_clip": 0.2239,
+              "usd_per_video_min": 2.5999,
+              "ratio_to_sglang": 1.176
             }
           },
+          "video_duration_s": 5.1667,
           "winner": "sglang",
-          "winner_speedup": "1.08x"
+          "winner_speedup": "1.03x"
         },
         {
           "case_id": "minimax_h3_t2va_5s_4gpu",
@@ -1319,34 +1338,44 @@
           "details": "1344x768x124f · 50 steps · cfg ?",
           "gpus": "4 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 4,
               "profile": "b300-noexp",
               "status": "ok",
-              "latency_s": 31.638,
+              "latency_s": 31.657,
+              "usd_per_clip": 0.1935,
+              "usd_per_video_min": 2.2466,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 4,
-              "profile": "blackwell-4gpu-static",
+              "profile": "b300-4gpu-static-a2a",
               "status": "ok",
-              "latency_s": 36.751,
-              "ratio_to_sglang": 1.162
+              "latency_s": 33.182,
+              "usd_per_clip": 0.2028,
+              "usd_per_video_min": 2.3548,
+              "ratio_to_sglang": 1.048
             },
             "lightx2v": {
               "gpus": 4,
-              "profile": "blackwell-sp4-sdpa",
+              "profile": "b300-sp4-sdpa-fusion-vaec",
               "status": "ok",
-              "latency_s": 36.973,
-              "ratio_to_sglang": 1.169
+              "latency_s": 35.482,
+              "usd_per_clip": 0.2168,
+              "usd_per_video_min": 2.5181,
+              "ratio_to_sglang": 1.121
             },
             "trtllm-visual": {
               "gpus": 4,
-              "profile": "blackwell-fa4-omp8",
+              "profile": "b300-fa4-omp8-async",
               "status": "ok",
-              "latency_s": 36.505,
-              "ratio_to_sglang": 1.154
+              "latency_s": 34.528,
+              "usd_per_clip": 0.211,
+              "usd_per_video_min": 2.4504,
+              "ratio_to_sglang": 1.091
             },
             "comfyui": {
               "status": "not_run",
@@ -1356,12 +1385,15 @@
               "gpus": 4,
               "profile": "blackwell-4gpu",
               "status": "ok",
-              "latency_s": 48.851,
-              "ratio_to_sglang": 1.544
+              "latency_s": 47.972,
+              "usd_per_clip": 0.2932,
+              "usd_per_video_min": 3.4044,
+              "ratio_to_sglang": 1.515
             }
           },
+          "video_duration_s": 5.1667,
           "winner": "sglang",
-          "winner_speedup": "1.15x"
+          "winner_speedup": "1.05x"
         },
         {
           "case_id": "minimax_h3_ref2va_5s",
@@ -1369,121 +1401,149 @@
           "details": "1344x768x124f · 50 steps · cfg ?",
           "gpus": "2 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 2,
               "profile": "b300-noexp",
               "status": "ok",
-              "latency_s": 95.844,
+              "latency_s": 95.599,
+              "usd_per_clip": 0.2921,
+              "usd_per_video_min": 3.3922,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
-              "profile": "blackwell-2gpu-static",
+              "profile": "b300-2gpu-usp2-static-a2a",
               "status": "ok",
-              "latency_s": 103.24,
-              "ratio_to_sglang": 1.077
+              "latency_s": 98.649,
+              "usd_per_clip": 0.3014,
+              "usd_per_video_min": 3.5004,
+              "ratio_to_sglang": 1.032
             },
             "lightx2v": {
               "gpus": 2,
-              "profile": "blackwell-sp2-sdpa",
+              "profile": "b300-sp2-sdpa-fusion-vaec",
               "status": "ok",
-              "latency_s": 113.84,
-              "ratio_to_sglang": 1.188
+              "latency_s": 105.33,
+              "usd_per_clip": 0.3218,
+              "usd_per_video_min": 3.7375,
+              "ratio_to_sglang": 1.102
             },
             "trtllm-visual": {
               "gpus": 2,
               "profile": "blackwell-fa4-omp8",
               "status": "ok",
-              "latency_s": 106.329,
-              "ratio_to_sglang": 1.109
+              "latency_s": 104.649,
+              "usd_per_clip": 0.3198,
+              "usd_per_video_min": 3.7133,
+              "ratio_to_sglang": 1.095
             },
             "comfyui": {
               "gpus": 1,
               "profile": "blackwell-gpuonly",
               "status": "ok",
-              "latency_s": 518.199,
-              "ratio_to_sglang": 5.407
+              "latency_s": 517.627,
+              "usd_per_clip": 0.7908,
+              "usd_per_video_min": 9.1836,
+              "ratio_to_sglang": 5.415
             },
             "fastvideo": {
               "gpus": 2,
               "profile": "blackwell-2gpu",
               "status": "ok",
-              "latency_s": 110.498,
-              "ratio_to_sglang": 1.153
+              "latency_s": 107.802,
+              "usd_per_clip": 0.3294,
+              "usd_per_video_min": 3.8252,
+              "ratio_to_sglang": 1.128
             }
           },
+          "video_duration_s": 5.1667,
           "winner": "sglang",
-          "winner_speedup": "1.08x"
+          "winner_speedup": "1.03x"
         },
         {
-          "case_id": "minimax_h3_fasth3_v2_t2va_5s",
-          "case": "FastH3 8-Step V2 T2V+A (distilled) · 4 GPUs",
-          "details": "1344x768x124f · 8 steps · cfg ?",
-          "gpus": "4 GPU",
+          "case_id": "vidu_s3_avatar_mini_1gpu",
+          "case": "Vidu S3 Avatar Mini (49f, 24fps) · 1 GPU",
+          "details": "768x1376x49f · 1 steps · cfg ?",
+          "gpus": "1 GPU",
           "mode": "single_e2e",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
-              "gpus": 4,
+              "gpus": 1,
               "profile": "default",
               "status": "ok",
-              "latency_s": 5.07,
+              "latency_s": 3.434,
+              "usd_per_clip": 0.0052,
+              "usd_per_video_min": 0.1542,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
-              "gpus": 4,
+              "gpus": 1,
               "profile": "default",
               "status": "ok",
-              "latency_s": 7.738,
-              "ratio_to_sglang": 1.526
+              "latency_s": 11.218,
+              "usd_per_clip": 0.0171,
+              "usd_per_video_min": 0.5037,
+              "ratio_to_sglang": 3.267
             },
             "lightx2v": {
               "status": "unsupported",
-              "reason": "Checked 2026-10-08 against LightX2V main 0c2edc12 (2026-10-05): LightX2V cannot serve this checkpoint under its trained contract (fastvideo_inference.json). V2 is trained for VIDEO_SPARSE_ATTN_H3 at 0.8 sparsity on 64-token tiles, and LightX2V has no VSA backend (its sparse attentions -- Sparge, SVG, radial, NBHD, Sol-Attn, sparse Sage/FA4 -- are other methods; dense attention would run a different model). Its H3 scheduler builds only a uniform shifted grid from infer_steps, so the explicit rungs [999, 874, ..., 125] cannot be given (an 8-step grid starts at 1000). LightX2V's own few-step H3 paths (configs/minimax_h3/dmd/: 4- and 8-step LoRAs on the base checkpoint, mostly FP8/INT8) are a different distillation, not this checkpoint, and are not substituted."
+              "reason": "Checked 2026-12-19 against ModelTC/LightX2V main (a013679eae61): no Vidu S3 runner or config exists in LightX2V."
             },
             "trtllm-visual": {
               "status": "unsupported",
-              "reason": "trtllm-visual's tracked scope in this harness is image cases; H3 is a video+audio model."
+              "reason": "Checked 2026-12-19 against NVIDIA/TensorRT-LLM v1.4.0rc7 / main: no Vidu S3 pipeline exists under tensorrt_llm/_torch/visual_gen/models/."
             },
             "comfyui": {
-              "status": "no_profile",
-              "reason": "Comfy-Org/workflow_templates templates/video_fastvideo_fasth3_t2v.json exists (since 2026-09-22), but it runs int8 dense attention and VSA keeping 10% of tiles from step 0.2 -- a different numeric class and a different sparsity from the case's BF16 VSA at the trained 80% (64-token tiles). Re-checked 2026-10-22."
+              "status": "unsupported",
+              "reason": "Checked 2026-12-19 against ComfyUI master (3345662d7ab1): no Vidu S3 local model loader or nodes exist in ComfyUI core (only closed-API partner nodes)."
             },
             "fastvideo": {
-              "gpus": 4,
-              "profile": "blackwell-4gpu",
-              "status": "ok",
-              "latency_s": 9.294,
-              "ratio_to_sglang": 1.833
+              "status": "unsupported",
+              "reason": "Checked 2026-12-19 against hao-ai-lab/FastVideo main (4c41c999980f): no Vidu S3 pipeline exists in FastVideo."
             }
           },
+          "video_duration_s": 2.0417,
           "winner": "sglang",
-          "winner_speedup": "1.53x"
+          "winner_speedup": "3.27x"
         }
       ],
-      "reproduce": "scripts/run_b300_full_20261116.sh",
+      "tco_pricing": {
+        "gpu_family": "b300",
+        "gpu_hourly_usd": 5.5,
+        "currency": "USD",
+        "video_metric": "$/video-min",
+        "image_metric": "$/1K images"
+      },
+      "reproduce": "scripts/run_b300_full_20261219.sh",
       "reproduce_link": {
-        "path": "scripts/run_b300_full_20261116.sh",
-        "ref": "083322e27",
-        "url": "https://github.com/mickqian/diffusion-bench-framework/blob/083322e273273764174a4409039df59a1ca24a08/scripts/run_b300_full_20261116.sh"
-      }
+        "path": "scripts/run_b300_full_20261219.sh",
+        "ref": "395ad80ee",
+        "url": "https://github.com/mickqian/diffusion-bench-framework/blob/395ad80eea6d58cc38af96613bb6ce7b76144108/scripts/run_b300_full_20261219.sh"
+      },
+      "round": "round-20261219",
+      "round_label": "2026-12-19 (4xB300)"
     },
     {
-      "id": "b300x4-20261116_throughput",
-      "run": "b300x4-20261116",
+      "id": "b300x4-full-20261219_throughput",
+      "run": "b300x4-full-20261219",
       "run_label": "4xB300 cross-framework (latest-vs-latest)",
-      "date": "2026-11-17",
+      "date": "2026-12-19",
       "gpu": "4x NVIDIA B300 288GB",
       "title": "4xB300 cross-framework (latest-vs-latest) — throughput",
       "subtitle": "High-pressure throughput on a representative pair (one popular image model, one video+audio case) — the matrix is deliberately not swept, see configs/benchmark/workloads.json. SGLang-Diffusion highest QPS in 2/2 comparable cases.",
       "mode": "throughput",
       "framework_versions": {
-        "sglang": "0.0.0.dev1+g0b098e127 @ 25c1c4394",
-        "vllm-omni": "vllm-omni 0.33.0rc2.dev319+g24e547284 + vllm 0.33.0",
-        "lightx2v": "lightx2v 0.5.0 @ 395e2ac49",
-        "trtllm-visual": "tensorrt_llm 1.4.0rc3",
-        "comfyui": "ComfyUI @ a308f3f1d + torch 2.14.1+cu130",
-        "fastvideo": "FastVideo @ c938a8aa2 + fastvideo-kernel 0.3.5"
+        "sglang": "0.0.0.dev1+g2e64d25d1 @ e0a9f8f71",
+        "vllm-omni": "vllm-omni 0.35.0rc2.dev233+gb839226cd + vllm 0.35.0",
+        "lightx2v": "lightx2v 0.5.0 @ a013679ea",
+        "trtllm-visual": "tensorrt_llm 1.4.0rc7",
+        "comfyui": "ComfyUI @ 3345662d7 + torch 2.14.1+cu130",
+        "fastvideo": "FastVideo @ 4c41c9999 + fastvideo-kernel 0.3.5"
       },
       "summary": {
         "sglang_wins": 2,
@@ -1496,33 +1556,38 @@
           "details": "1024x1024 · 40 steps · cfg 1",
           "gpus": "1 GPU",
           "mode": "throughput",
+          "modality": "image",
+          "tco_unit": "$/1K images",
           "cells": {
             "sglang": {
               "gpus": 1,
               "profile": "b300-1gpu-resident-fa-async-save",
               "status": "ok",
-              "qps": 0.4746,
+              "qps": 0.4646,
               "num_requests": 4,
               "concurrency": 2,
+              "usd_per_1k_images": 3.2884,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 1,
               "profile": "blackwell-cudnn-static",
               "status": "ok",
-              "qps": 0.4001,
+              "qps": 0.4231,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.843
+              "usd_per_1k_images": 3.6109,
+              "ratio_to_sglang": 0.911
             },
             "lightx2v": {
               "gpus": 1,
-              "profile": "blackwell-sdpa",
+              "profile": "b300-sdpa-noprof",
               "status": "ok",
-              "qps": 0.3988,
+              "qps": 0.3987,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.84
+              "usd_per_1k_images": 3.8319,
+              "ratio_to_sglang": 0.858
             },
             "trtllm-visual": {
               "status": "unsupported",
@@ -1532,10 +1597,11 @@
               "gpus": 1,
               "profile": "blackwell-gpuonly-compile",
               "status": "ok",
-              "qps": 0.319,
+              "qps": 0.3227,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.672
+              "usd_per_1k_images": 4.7344,
+              "ratio_to_sglang": 0.695
             },
             "fastvideo": {
               "status": "unsupported",
@@ -1543,7 +1609,7 @@
             }
           },
           "winner": "sglang",
-          "winner_speedup": "1.19x"
+          "winner_speedup": "1.10x"
         },
         {
           "case_id": "minimax_h3_t2va_5s",
@@ -1551,42 +1617,52 @@
           "details": "1344x768x124f · 50 steps · cfg ?",
           "gpus": "2 GPU",
           "mode": "throughput",
+          "modality": "video",
+          "tco_unit": "$/video-min",
           "cells": {
             "sglang": {
               "gpus": 2,
-              "profile": "dp2-throughput",
+              "profile": "b300-noexp",
               "status": "ok",
-              "qps": 0.0168,
+              "qps": 0.016,
               "num_requests": 4,
               "concurrency": 2,
+              "usd_per_clip": 0.191,
+              "usd_per_video_min": 2.2177,
               "ratio_to_sglang": 1.0
             },
             "vllm-omni": {
               "gpus": 2,
-              "profile": "replica2-throughput",
+              "profile": "b300-2gpu-usp2-static-a2a",
               "status": "ok",
-              "qps": 0.0164,
+              "qps": 0.0157,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.976
+              "usd_per_clip": 0.1946,
+              "usd_per_video_min": 2.2601,
+              "ratio_to_sglang": 0.981
             },
             "lightx2v": {
               "gpus": 2,
-              "profile": "blackwell-sp2-sdpa",
+              "profile": "b300-sp2-sdpa-fusion-vaec",
               "status": "ok",
-              "qps": 0.0139,
+              "qps": 0.0145,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.827
+              "usd_per_clip": 0.2107,
+              "usd_per_video_min": 2.4471,
+              "ratio_to_sglang": 0.906
             },
             "trtllm-visual": {
               "gpus": 2,
-              "profile": "blackwell-omp8",
+              "profile": "b300-omp8-async",
               "status": "ok",
-              "qps": 0.0149,
+              "qps": 0.0153,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.887
+              "usd_per_clip": 0.1997,
+              "usd_per_video_min": 2.3192,
+              "ratio_to_sglang": 0.956
             },
             "comfyui": {
               "gpus": 1,
@@ -1595,52 +1671,87 @@
               "qps": 0.0033,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.196
+              "usd_per_clip": 0.463,
+              "usd_per_video_min": 5.3763,
+              "ratio_to_sglang": 0.206
             },
             "fastvideo": {
               "gpus": 2,
               "profile": "blackwell-2gpu",
               "status": "ok",
-              "qps": 0.0133,
+              "qps": 0.0136,
               "num_requests": 4,
               "concurrency": 2,
-              "ratio_to_sglang": 0.792
+              "usd_per_clip": 0.2247,
+              "usd_per_video_min": 2.6091,
+              "ratio_to_sglang": 0.85
             }
           },
+          "video_duration_s": 5.1667,
           "winner": "sglang",
           "winner_speedup": "1.02x"
         }
       ],
-      "reproduce": "scripts/run_b300_full_20261116.sh",
+      "tco_pricing": {
+        "gpu_family": "b300",
+        "gpu_hourly_usd": 5.5,
+        "currency": "USD",
+        "video_metric": "$/video-min",
+        "image_metric": "$/1K images"
+      },
+      "reproduce": "scripts/run_b300_full_20261219.sh",
       "reproduce_link": {
-        "path": "scripts/run_b300_full_20261116.sh",
-        "ref": "083322e27",
-        "url": "https://github.com/mickqian/diffusion-bench-framework/blob/083322e273273764174a4409039df59a1ca24a08/scripts/run_b300_full_20261116.sh"
-      }
+        "path": "scripts/run_b300_full_20261219.sh",
+        "ref": "395ad80ee",
+        "url": "https://github.com/mickqian/diffusion-bench-framework/blob/395ad80eea6d58cc38af96613bb6ce7b76144108/scripts/run_b300_full_20261219.sh"
+      },
+      "round": "round-20261219",
+      "round_label": "2026-12-19 (4xB300)"
     }
   ],
   "thinnest_lead": [
     {
       "mode": "single_e2e",
       "metric": "latency_s",
-      "case_id": "wan22_t2v_a14b_720p",
-      "case": "Wan2.2 T2V A14B 720p · 4 GPUs",
+      "case_id": "flux3_klein_base_t2i_1024",
+      "case": "FLUX.3 Image Klein Base T2I · 2 GPUs",
       "hardware": "4x NVIDIA B300 288GB",
       "sglang": {
-        "gpus": 4,
-        "latency_s": 89.552,
-        "diagnostic_client_latency_s": 89.608,
-        "diagnostic_stage_sum_s": 89.584,
-        "unattributed_tail_s": 0.024,
-        "unattributed_tail_frac": 0.0,
+        "gpus": 2,
+        "latency_s": 1.909,
+        "diagnostic_client_latency_s": 1.895,
+        "diagnostic_stage_sum_s": 1.829,
+        "unattributed_tail_s": 0.066,
+        "unattributed_tail_frac": 0.035
+      },
+      "fastest_competitor": {
+        "framework": "vllm-omni",
+        "gpus": 2,
+        "latency_s": 1.867
+      },
+      "ratio_to_sglang": 0.978
+    },
+    {
+      "mode": "single_e2e",
+      "metric": "latency_s",
+      "case_id": "minimax_h3_t2va_5s",
+      "case": "MiniMax-H3 T2V+A · 2 GPUs",
+      "hardware": "4x NVIDIA B300 288GB",
+      "sglang": {
+        "gpus": 2,
+        "latency_s": 62.286,
+        "diagnostic_client_latency_s": 62.298,
+        "diagnostic_stage_sum_s": 61.175,
+        "unattributed_tail_s": 1.123,
+        "unattributed_tail_frac": 0.018,
         "poll_interval_s": 0.02
       },
       "fastest_competitor": {
-        "framework": "trtllm-visual",
-        "gpus": 4,
-        "latency_s": 94.086
+        "framework": "vllm-omni",
+        "gpus": 2,
+        "latency_s": 64.017
       },
-      "ratio_to_sglang": 1.051
+      "ratio_to_sglang": 1.028
     },
     {
       "mode": "single_e2e",
@@ -1650,41 +1761,19 @@
       "hardware": "4x NVIDIA B300 288GB",
       "sglang": {
         "gpus": 2,
-        "latency_s": 95.844,
-        "diagnostic_client_latency_s": 95.875,
-        "diagnostic_stage_sum_s": 94.032,
-        "unattributed_tail_s": 1.842,
-        "unattributed_tail_frac": 0.019,
+        "latency_s": 95.599,
+        "diagnostic_client_latency_s": 95.669,
+        "diagnostic_stage_sum_s": 93.707,
+        "unattributed_tail_s": 1.963,
+        "unattributed_tail_frac": 0.021,
         "poll_interval_s": 0.02
       },
       "fastest_competitor": {
         "framework": "vllm-omni",
         "gpus": 2,
-        "latency_s": 103.24
+        "latency_s": 98.649
       },
-      "ratio_to_sglang": 1.077
-    },
-    {
-      "mode": "single_e2e",
-      "metric": "latency_s",
-      "case_id": "minimax_h3_t2va_5s",
-      "case": "MiniMax-H3 T2V+A · 2 GPUs",
-      "hardware": "4x NVIDIA B300 288GB",
-      "sglang": {
-        "gpus": 2,
-        "latency_s": 62.342,
-        "diagnostic_client_latency_s": 62.372,
-        "diagnostic_stage_sum_s": 61.281,
-        "unattributed_tail_s": 1.091,
-        "unattributed_tail_frac": 0.017,
-        "poll_interval_s": 0.02
-      },
-      "fastest_competitor": {
-        "framework": "vllm-omni",
-        "gpus": 2,
-        "latency_s": 67.404
-      },
-      "ratio_to_sglang": 1.081
+      "ratio_to_sglang": 1.032
     },
     {
       "mode": "throughput",
@@ -1694,14 +1783,14 @@
       "hardware": "4x NVIDIA B300 288GB",
       "sglang": {
         "gpus": 2,
-        "qps": 0.0168
+        "qps": 0.016
       },
       "fastest_competitor": {
         "framework": "vllm-omni",
         "gpus": 2,
-        "qps": 0.0164
+        "qps": 0.0157
       },
-      "ratio_to_sglang": 0.976
+      "ratio_to_sglang": 0.981
     },
     {
       "mode": "throughput",
@@ -1711,14 +1800,14 @@
       "hardware": "4x NVIDIA B300 288GB",
       "sglang": {
         "gpus": 1,
-        "qps": 0.4746
+        "qps": 0.4646
       },
       "fastest_competitor": {
         "framework": "vllm-omni",
         "gpus": 1,
-        "qps": 0.4001
+        "qps": 0.4231
       },
-      "ratio_to_sglang": 0.843
+      "ratio_to_sglang": 0.911
     }
   ]
 }

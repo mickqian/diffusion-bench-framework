@@ -1,0 +1,379 @@
+{
+  "timestamp": "2026-12-05T07:45:34.763021+00:00",
+  "commit_sha": "b62ec0c6bb91f4742e97eb8f3025e4cc557f1fef",
+  "run_id": "local",
+  "hardware": {
+    "runner_labels": null,
+    "gpu_config": null,
+    "gpus": [
+      "NVIDIA H200, 143771 MiB, 595.71.05",
+      "NVIDIA H200, 143771 MiB, 595.71.05"
+    ],
+    "hardware_profile_override": "h200"
+  },
+  "sglang_runtime": {
+    "package_version": "0.0.0.dev1+g9c511c636",
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "nvidia-cudnn-cu13": "9.24.0.43",
+      "nvidia-nccl-cu13": "2.31.2",
+      "triton": "3.8.0",
+      "flashinfer-python": "0.7.5.post1"
+    },
+    "module_path": "/scratch/r1204/sgl/python/sglang/__init__.py",
+    "git_root": "/scratch/r1204/sgl",
+    "git_commit": "1f4259aa51da3c9cbf703460767271af20b6b979"
+  },
+  "framework_runtime": {
+    "venv_root": "/scratch/r1204/fw-venvs-o34fa3",
+    "install_specs": {
+      "vllm": "vllm==0.18.0",
+      "vllm_omni": "vllm-omni==0.18.0",
+      "lightx2v": "git+https://github.com/ModelTC/LightX2V.git@7efd05f8e1425b83321fd4f1cef779ef6504076f",
+      "lightx2v_flash_attn": "flash-attn==2.8.3",
+      "lightx2v_flash_attn3": "",
+      "lightx2v_fa3_hf_repo": "varunneal/flash-attention-3",
+      "lightx2v_fa3_hf_revision": "de87b9b5af06dd9984df595bef90b2eba44b181a",
+      "lightx2v_fa3_hf_subdir": "build/torch28-cxx11-cu128-x86_64-linux/flash_attention_3",
+      "lightx2v_flashinfer": "flashinfer-python==0.6.11",
+      "trtllm": "tensorrt-llm==1.3.0rc18",
+      "fastvideo": "https://github.com/hao-ai-lab/FastVideo.git@main",
+      "torch_cuda_arch_list": ""
+    },
+    "launchers": {
+      "vllm_omni_server_bin": "vllm",
+      "vllm_omni_required_help_args": "--omni",
+      "trtllm_visual_server_bin": "trtllm-serve"
+    },
+    "vllm-omni": {
+      "venv_path": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni",
+      "packages": {
+        "vllm": {
+          "Name": "vllm",
+          "Version": "0.34.0",
+          "Home-page": "https://github.com/vllm-project/vllm",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "vllm-omni": {
+          "Name": "vllm-omni",
+          "Version": "0.34.0",
+          "Home-page": "https://github.com/vllm-project/vllm-omni",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "torch": {
+          "Name": "torch",
+          "Version": "2.15.0",
+          "Home-page": "https://pytorch.org",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "transformers": {
+          "Name": "transformers",
+          "Version": "5.22.2",
+          "Home-page": "https://github.com/huggingface/transformers",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "diffusers": {
+          "Name": "diffusers",
+          "Version": "0.42.0",
+          "Home-page": "https://github.com/huggingface/diffusers",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "huggingface_hub": {
+          "Name": "huggingface_hub",
+          "Version": "2.6.0",
+          "Home-page": "https://github.com/huggingface/huggingface_hub",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "nvidia-cudnn-cu13": {
+          "Name": "nvidia-cudnn-cu13",
+          "Version": "9.26.0.51",
+          "Home-page": "https://developer.nvidia.com/cuda-zone",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "nvidia-nccl-cu13": {
+          "Name": "nvidia-nccl-cu13",
+          "Version": "2.30.7",
+          "Home-page": "https://developer.nvidia.com/cuda-zone",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "triton": {
+          "Name": "triton",
+          "Version": "3.9.0",
+          "Home-page": "https://github.com/triton-lang/triton/",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        },
+        "flashinfer-python": {
+          "Name": "flashinfer-python",
+          "Version": "0.7.3",
+          "Home-page": "https://github.com/flashinfer-ai/flashinfer",
+          "Location": "/scratch/r1204/fw-venvs-o34fa3/vllm-omni/lib/python3.12/site-packages"
+        }
+      }
+    },
+    "lightx2v": {
+      "venv_path": "/scratch/r1204/fw-venvs-o34fa3/lightx2v"
+    },
+    "trtllm-visual": {
+      "venv_path": "/scratch/r1204/fw-venvs-o34fa3/trtllm-visual"
+    },
+    "comfyui": {
+      "venv_path": "/scratch/r1204/fw-venvs-o34fa3/comfyui"
+    },
+    "fastvideo": {
+      "venv_path": "/scratch/r1204/fw-venvs-o34fa3/fastvideo"
+    }
+  },
+  "benchmark_env": {},
+  "benchmark_framework_args": {
+    "vllm-omni": [],
+    "lightx2v": {
+      "config": {
+        "use_compile": true
+      }
+    },
+    "fastvideo": []
+  },
+  "torch_compile_disabled": false,
+  "benchmark_modes": [
+    "single_e2e"
+  ],
+  "requested_sglang_profile": "auto",
+  "request_inputs": "distinct-per-request",
+  "results": [
+    {
+      "case_id": "wan22_vgx_v2_2gpu",
+      "framework": "vllm-omni",
+      "mode": "single_e2e",
+      "model": "Wan-AI/Wan2.2-T2V-A14B-Diffusers",
+      "task": "text-to-video",
+      "width": 1280,
+      "height": 720,
+      "num_frames": 81,
+      "fps": 16,
+      "num_inference_steps": 40,
+      "guidance_scale": 4.0,
+      "guidance_scale_2": 3.0,
+      "true_cfg_scale": null,
+      "negative_prompt_set": true,
+      "num_gpus": 2,
+      "latency_s": 402.257,
+      "error": null,
+      "framework_metadata": {
+        "profile": "cand-w2a",
+        "profile_request": "cand-w2a",
+        "profile_source": "explicit",
+        "framework_ref": "vllm-omni v0.34.0 (06a28821a) + vllm==0.34.0",
+        "hardware": null,
+        "hardware_candidates": [
+          "h200"
+        ],
+        "description": "Wan2.2 spatial-shard VAE + device postprocess + preencode, static compile; candidate, never auto-selected.",
+        "notes": "From omni_candidates.md (2026-12-04).",
+        "install_specs": null,
+        "server_bin": null,
+        "use_omni_arg": null,
+        "required_help_args": null,
+        "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 2 --cfg-parallel-size 2 --usp 1 --vae-patch-parallel-size 2 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true}",
+        "num_gpus": 2,
+        "extra_env_keys": [
+          "OMNI_DIFFUSION_PROMPT_EMBED_CACHE",
+          "PYTORCH_CUDA_ALLOC_CONF",
+          "VLLM_OMNI_VIDEO_SYNC_TIMEOUT",
+          "VLLM_WORKER_MULTIPROC_METHOD"
+        ],
+        "request_extra": {
+          "extra_params": {
+            "preencode_mp4": true
+          }
+        },
+        "request_inputs": "distinct-per-request"
+      },
+      "server_command": "vllm serve Wan-AI/Wan2.2-T2V-A14B-Diffusers --port 61100 --host 127.0.0.1 --omni --tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 2 --cfg-parallel-size 2 --usp 1 --vae-patch-parallel-size 2 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport '{\"enable_device_postprocess\":true}'",
+      "metrics": {
+        "client_latency_s": 402.257,
+        "client_latency_min_s": 401.203,
+        "client_latency_max_s": 404.983,
+        "measured_repeats": 20,
+        "server_latency_s": 402.248,
+        "server_latency_source": "the server's own time for each measured request",
+        "latency_samples_s": [
+          404.876,
+          404.456,
+          401.203,
+          402.761,
+          401.766,
+          404.983,
+          402.714,
+          401.254,
+          402.055,
+          402.248,
+          401.401,
+          402.09,
+          402.536,
+          402.691,
+          402.351,
+          402.266,
+          401.536,
+          402.385,
+          401.957,
+          401.9
+        ],
+        "latency_spread_pct": 0.9,
+        "prompt_set": {
+          "provenance": {
+            "source": "InferenceX VideoGenX v2",
+            "repo": "SemiAnalysisAI/InferenceX",
+            "commit": "a4f3824426522bba34abf45c2d175ce2d8908005",
+            "pr": 5309,
+            "spec": "video-generation/specs/wan22-v2.yaml",
+            "set": "release-v1",
+            "plan_id": "wan22-t2v-a14b-720p-shared-release-v1",
+            "plan_sha256": "87d8a2c9e3111ebbe404a7310c10dfcc66a9f145176fe0d91229653733e98005"
+          },
+          "warmup_id": "bike-repair",
+          "subset_of": null,
+          "requests": [
+            {
+              "id": "pottery-wheel",
+              "seed": 11,
+              "client_latency_s": 404.876,
+              "server_latency_s": 404.866
+            },
+            {
+              "id": "night-market-wok",
+              "seed": 23,
+              "client_latency_s": 404.456,
+              "server_latency_s": 404.445
+            },
+            {
+              "id": "surfer-aerial",
+              "seed": 29,
+              "client_latency_s": 401.203,
+              "server_latency_s": 401.192
+            },
+            {
+              "id": "rainy-crosswalk",
+              "seed": 47,
+              "client_latency_s": 402.761,
+              "server_latency_s": 402.748
+            },
+            {
+              "id": "forest-deer",
+              "seed": 83,
+              "client_latency_s": 401.766,
+              "server_latency_s": 401.759
+            },
+            {
+              "id": "latte-art",
+              "seed": 11,
+              "client_latency_s": 404.983,
+              "server_latency_s": 404.972
+            },
+            {
+              "id": "glass-blowing",
+              "seed": 23,
+              "client_latency_s": 402.714,
+              "server_latency_s": 402.702
+            },
+            {
+              "id": "lake-kayak",
+              "seed": 29,
+              "client_latency_s": 401.254,
+              "server_latency_s": 401.242
+            },
+            {
+              "id": "watch-turntable",
+              "seed": 47,
+              "client_latency_s": 402.055,
+              "server_latency_s": 402.049
+            },
+            {
+              "id": "chopping-carrots",
+              "seed": 83,
+              "client_latency_s": 402.248,
+              "server_latency_s": 402.241
+            },
+            {
+              "id": "dog-frisbee",
+              "seed": 11,
+              "client_latency_s": 401.401,
+              "server_latency_s": 401.39
+            },
+            {
+              "id": "skate-bowl",
+              "seed": 23,
+              "client_latency_s": 402.09,
+              "server_latency_s": 402.081
+            },
+            {
+              "id": "window-portrait",
+              "seed": 29,
+              "client_latency_s": 402.536,
+              "server_latency_s": 402.527
+            },
+            {
+              "id": "train-arrival",
+              "seed": 47,
+              "client_latency_s": 402.691,
+              "server_latency_s": 402.681
+            },
+            {
+              "id": "harbor-fireworks",
+              "seed": 83,
+              "client_latency_s": 402.351,
+              "server_latency_s": 402.338
+            },
+            {
+              "id": "chef-plating",
+              "seed": 11,
+              "client_latency_s": 402.266,
+              "server_latency_s": 402.256
+            },
+            {
+              "id": "horse-meadow",
+              "seed": 23,
+              "client_latency_s": 401.536,
+              "server_latency_s": 401.526
+            },
+            {
+              "id": "kitchen-dialogue",
+              "seed": 29,
+              "client_latency_s": 402.385,
+              "server_latency_s": 402.377
+            },
+            {
+              "id": "robot-plant",
+              "seed": 47,
+              "client_latency_s": 401.957,
+              "server_latency_s": 401.95
+            },
+            {
+              "id": "ink-water",
+              "seed": 83,
+              "client_latency_s": 401.9,
+              "server_latency_s": 401.893
+            }
+          ],
+          "summary": {
+            "count": 20,
+            "p50_s": 402.257,
+            "mean_s": 402.471,
+            "p90_s": 404.498,
+            "min_s": 401.203,
+            "max_s": 404.983
+          }
+        },
+        "warmup_latencies_s": [
+          403.196
+        ],
+        "server_startup_s": 50.04,
+        "warmup_s": 403.2
+      }
+    }
+  ],
+  "throughput_results": [],
+  "partial": false,
+  "model_revisions": {
+    "Wan-AI/Wan2.2-T2V-A14B-Diffusers": "5be7df9619b54f4e2667b2755bc6a756675b5cd7"
+  }
+}

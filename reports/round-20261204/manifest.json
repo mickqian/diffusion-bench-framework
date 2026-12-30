@@ -1,0 +1,36 @@
+{
+  "id": "h200-vgx-v2-20261204",
+  "format_version": 1,
+  "created_at": "2026-12-30",
+  "run_date": "2026-12-04",
+  "title": "H200 VGX v2 20-prompt paired comparison (60/60 paired wins for SGLang-Diffusion 1.0.0)",
+  "description": "Per-prompt raw runner JSONs (20 fixed prompt-seed pairs after 1 warmup per arm) backing reports/round-20261204/report.md across three measured H200 cells (MiniMax-H3 1xH200, MiniMax-H3 2xH200, Wan2.2-A14B 2xH200) and four arms (sglang 1.0.0, sglang main, tuned vLLM-Omni 0.34.0, and VGX-pinned vLLM-Omni 0.32.0).",
+  "paired_summary_sglang_1_0_0_vs_omni_0_34_0": {
+    "minimax_h3_vgx_v2_1gpu": {
+      "wins": "20/20",
+      "sglang_p50_s": 264.245,
+      "omni_0_34_p50_s": 271.47,
+      "paired_median_lead_pct": 2.75,
+      "paired_range_pct": [0.43, 3.03]
+    },
+    "minimax_h3_vgx_v2_2gpu": {
+      "wins": "20/20",
+      "sglang_p50_s": 137.207,
+      "omni_0_34_p50_s": 143.892,
+      "paired_median_lead_pct": 4.73,
+      "paired_range_pct": [2.89, 5.2]
+    },
+    "wan22_vgx_v2_2gpu": {
+      "wins": "20/20",
+      "sglang_p50_s": 390.901,
+      "omni_0_34_p50_s": 402.257,
+      "paired_median_lead_pct": 2.87,
+      "paired_range_pct": [2.76, 3.53]
+    }
+  },
+  "files": {
+    "report.md": "Full methodology, sweep table, stage split, and findings",
+    "raw/": "12 per-arm runner JSONs containing all 20 per-prompt client latencies (metrics.latency_samples_s)"
+  },
+  "updated_at": "2026-12-30"
+}
