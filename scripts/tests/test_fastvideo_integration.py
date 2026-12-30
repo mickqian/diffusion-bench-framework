@@ -87,9 +87,8 @@ OUTPUT_CHANGING_ENV = {
 cfg = json.loads((ROOT / "configs" / "comparison_configs.json").read_text())
 cases = {c["id"]: c for c in cfg["cases"] if "fastvideo" in c["frameworks"]}
 check(
-    "FastVideo serves the four MiniMax-H3 cases",
-    set(cases) == {"minimax_h3_t2va_5s", "minimax_h3_t2va_5s_4gpu", "minimax_h3_ref2va_5s",
-                   "minimax_h3_fasth3_v2_t2va_5s"},
+    "FastVideo serves the three active MiniMax-H3 cases",
+    set(cases) == {"minimax_h3_t2va_5s", "minimax_h3_t2va_5s_4gpu", "minimax_h3_ref2va_5s"},
     sorted(cases),
 )
 
@@ -249,9 +248,6 @@ for cid in ("minimax_h3_t2va_5s", "minimax_h3_ref2va_5s"):
     check(f"{cid}: FastVideo's {steps(cases[cid], 'fastvideo')} grid points = sglang's "
           f"{steps(cases[cid], 'sglang')} forwards + 1",
           steps(cases[cid], "fastvideo") == steps(cases[cid], "sglang") + 1 == steps(cases[cid], "vllm-omni") + 1)
-v2 = cases["minimax_h3_fasth3_v2_t2va_5s"]
-check("FastH3 V2: FastVideo's 9 grid points = 8 forwards, as vLLM-Omni and sglang are sent",
-      steps(v2, "fastvideo") == 9 == steps(v2, "vllm-omni") + 1 == steps(v2, "sglang") + 1)
 
 # --- the output -------------------------------------------------------------------
 check("an MP4's tracks, in order", fv.mp4_handler_types(WITH_AUDIO) == ["vide", "soun"])
@@ -308,7 +304,7 @@ class FakeSession:
         return FakeAioResponse(self.status, self.body)
 
 
-for cid in ("minimax_h3_ref2va_5s", "minimax_h3_fasth3_v2_t2va_5s"):
+for cid in ("minimax_h3_ref2va_5s", "minimax_h3_t2va_5s"):
     case_fw, _ = resolved(cases[cid], "h200")
     request = rc._request_case(case_fw, 7)
     inputs = rc._bench_request_inputs(request, "fastvideo", cfg)

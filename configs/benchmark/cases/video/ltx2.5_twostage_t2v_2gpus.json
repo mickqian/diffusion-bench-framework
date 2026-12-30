@@ -81,11 +81,11 @@
       "command_profiles": {
         "b300-2gpu-distilled-usp2-a2a": {
           "num_gpus": 2,
-          "serve_args": "--num-gpus 2 --usp 2 --model-class-name LTX2DistilledTwoStagePipeline --stage-init-timeout 900 --no-diffusion-compile-dynamic --stage-overrides {\"0\":{\"extras\":{\"ltx2_use_conv_vae\":true}}} --vae-patch-parallel-size 2 --vae-use-tiling --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 2 --usp 2 --model-class-name LTX2DistilledTwoStagePipeline --stage-init-timeout 900 --no-diffusion-compile-dynamic --stage-overrides {\"0\":{\"extras\":{\"ltx2_use_conv_vae\":true}}} --vae-patch-parallel-size 2 --vae-use-tiling --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "B300: blackwell-2gpu-distilled-usp2 plus --ulysses-a2a-permute (copy-engine Ulysses exchange, vllm-omni #9922).",
+          "description": "B300: blackwell-2gpu-distilled-usp2 plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange, vllm-omni #9922).",
           "notes": "Promoted from cand-a2a-permute. Measured on one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849 on vllm 0.33.0, single_e2e medians, a fresh server per arm). One round: 5.797 -> 5.697 s (-1.7%). sglang on the same box: 5.172 s. B300 only: the other Blackwell hosts keep their profile until they are measured.",
           "hardware": [
             "b300"
@@ -108,9 +108,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/LTX/LTX-2.5.md",
-            "commit": "a09109802595",
-            "commit_date": "2026-10-17",
-            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)"
+            "commit": "ab20005da230",
+            "commit_date": "2026-12-18",
+            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)",
+            "recheck": "Re-checked 2026-12-19: #10844 documents the ConvVAE workaround on torch 2.14+cu130 (already set via ltx2_use_conv_vae:true); #11748 is DiffVAE fallback only."
           },
           "notes": "The recipe's 'Multi-GPU low-latency path' ('match the Ulysses and VAE patch-parallel degrees to the GPU count', shown at 4) at this case's two GPUs. ltx2_use_conv_vae selects the convolutional VAE the case decodes with (the recipe's default is the diffusion VAE). Distilled pipelines are positive-only, so the request carries no negative prompt. CUDNN_ATTN is vLLM-Omni's measured Blackwell attention for the LTX rows (FLASH_ATTN is Hopper-only). --no-diffusion-compile-dynamic: fixed shapes. Wave 8 (4xB300, two interleaved rounds): 6.013/5.984 s; no candidate beat it."
         },
@@ -125,9 +126,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/LTX/LTX-2.5.md",
-            "commit": "a09109802595",
-            "commit_date": "2026-10-17",
-            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)"
+            "commit": "ab20005da230",
+            "commit_date": "2026-12-18",
+            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)",
+            "recheck": "Re-checked 2026-12-19: #10844 documents the ConvVAE workaround on torch 2.14+cu130 (already set via ltx2_use_conv_vae:true); #11748 is DiffVAE fallback only."
           },
           "notes": "As blackwell-2gpu-distilled-usp2 with FLASH_ATTN. Not measured."
         },
@@ -142,9 +144,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/LTX/LTX-2.5.md",
-            "commit": "a09109802595",
-            "commit_date": "2026-10-17",
-            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)"
+            "commit": "ab20005da230",
+            "commit_date": "2026-12-18",
+            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)",
+            "recheck": "Re-checked 2026-12-19: #10844 documents the ConvVAE workaround on torch 2.14+cu130 (already set via ltx2_use_conv_vae:true); #11748 is DiffVAE fallback only."
           },
           "notes": "The recipe's low-latency example adds --vae-use-tiling; whether the conv decode is faster without it at 1920x1088 x 121 frames on a 288 GB card is measured here. Wave 8 (4xB300): 6.029/5.973 s against 6.013/5.984 tiled: a tie, so the recipe's tiling stays."
         },
@@ -159,20 +162,21 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/LTX/LTX-2.5.md",
-            "commit": "a09109802595",
-            "commit_date": "2026-10-17",
-            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)"
+            "commit": "ab20005da230",
+            "commit_date": "2026-12-18",
+            "section": "Multi-GPU low-latency path (distilled two-stage, Ulysses + VAE patch parallel); Video decoder (ltx2_use_conv_vae)",
+            "recheck": "Re-checked 2026-12-19: #10844 documents the ConvVAE workaround on torch 2.14+cu130 (already set via ltx2_use_conv_vae:true); #11748 is DiffVAE fallback only."
           },
           "notes": "Another exact attention backend vLLM-Omni offers on Blackwell; LTX-2.5's self-attention needs no mask. Wave 8 (4xB300): fails every request -- 'Attention backend TRTLLM_ATTN does not support attn_mask' (LTX-2.5 keeps its connector attention mask)."
         },
         "cand-a2a-permute": {
           "num_gpus": 2,
-          "serve_args": "--num-gpus 2 --usp 2 --model-class-name LTX2DistilledTwoStagePipeline --stage-init-timeout 900 --no-diffusion-compile-dynamic --stage-overrides {\"0\":{\"extras\":{\"ltx2_use_conv_vae\":true}}} --vae-patch-parallel-size 2 --vae-use-tiling --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 2 --usp 2 --model-class-name LTX2DistilledTwoStagePipeline --stage-init-timeout 900 --no-diffusion-compile-dynamic --stage-overrides {\"0\":{\"extras\":{\"ltx2_use_conv_vae\":true}}} --vae-patch-parallel-size 2 --vae-use-tiling --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "blackwell-2gpu-distilled-usp2 plus --ulysses-a2a-permute (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
-          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-permute`). Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. VALIDATION PENDING on this cell (2026-11-19, 4xB300). Confirmation (2026-11-19): One round: 5.797 -> 5.697 s (-1.7%). sglang on the same box: 5.172 s. Promoted as b300-2gpu-distilled-usp2-a2a."
+          "description": "blackwell-2gpu-distilled-usp2 plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
+          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-backend copy_engine`). Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. VALIDATION PENDING on this cell (2026-11-19, 4xB300). Confirmation (2026-11-19): One round: 5.797 -> 5.697 s (-1.7%). sglang on the same box: 5.172 s. Promoted as b300-2gpu-distilled-usp2-a2a."
         }
       }
     },

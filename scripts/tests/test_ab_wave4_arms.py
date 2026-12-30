@@ -45,6 +45,10 @@ for path in (ROOT / "configs" / "benchmark" / "cases").rglob("*.json"):
     if not path.name.startswith("_"):
         case = json.loads(path.read_text())
         cases[case["id"]] = case
+retired_ids = {
+    c["id"]
+    for c in json.loads((ROOT / "configs" / "benchmark" / "retired_cases.json").read_text())["cases"]
+}
 
 
 def plan(**env):
@@ -74,11 +78,15 @@ narrowed = plan(WAVE="4", AB_CASES=" sglang$")
 check("AB_CASES narrows inside WAVE", narrowed == [r for r in wave4 if r[3] == "sglang"])
 
 for _, _, cid, fw, rounds, arms in every:
+    if cid in retired_ids:
+        continue
     profiles = (cases[cid]["frameworks"][fw].get("command_profiles") or {})
     missing = [a for a in arms if a != HW and a not in profiles]
     check(f"{cid} {fw}: every arm names a profile ({' '.join(arms)})", not missing, missing)
 
 for wave, _, cid, fw, rounds, arms in wave4:
+    if cid in retired_ids:
+        continue
     case = cases[cid]
     entry = case["frameworks"][fw]
     image = case["task"] in ("text-to-image", "image-edit", "image-to-image")

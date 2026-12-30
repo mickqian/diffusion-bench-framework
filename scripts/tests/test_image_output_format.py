@@ -62,7 +62,8 @@ def fake_post(url, **kwargs):
 saved = rc._post_drained
 rc._post_drained = fake_post
 image_cases = [c for c in cfg["cases"] if c["task"] in rc.IMAGE_TASKS]
-check("the image tasks the harness knows cover every image case", len(image_cases) >= 7, len(image_cases))
+image_files = [p for p in (ROOT / "configs" / "benchmark" / "cases" / "image").glob("*.json") if not p.name.startswith("_")]
+check("the image tasks the harness knows cover every image case", len(image_cases) == len(image_files) and len(image_cases) >= 6, len(image_cases))
 seen = set()
 try:
     for case in image_cases:

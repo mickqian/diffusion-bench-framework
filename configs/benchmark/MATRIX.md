@@ -6,22 +6,20 @@ A trailing `(h100: FAIL)` is a `status_by_hardware` override: the cell reads dif
 
 | case | task | sglang | vllm-omni | lightx2v | trtllm-visual | comfyui | fastvideo |
 |---|---|---|---|---|---|---|---|
-| flux3_klein_base_t2i_1024 | text-to-image | profile | profile | n/a | n/a | profile | n/a |
+| flux3_klein_base_t2i_1024 | text-to-image | profile | profile | n/a | profile | profile | n/a |
 | qwen_image_21_t2i_1024 | text-to-image | profile | profile | profile | n/a | profile | n/a |
 | qwen_image_21_t2i_1024_2gpu | text-to-image | profile | profile | no-cmd | n/a | TODO | n/a |
 | qwen_image_21_edit_1024 | image-edit | profile | profile | no-cmd | n/a | no-cmd | n/a |
 | zimage_turbo_t2i_1024 | text-to-image | profile | profile | profile | TODO | profile | no-cmd |
-| ideogram4_t2i_1024_2gpu_tp | text-to-image | profile | n/a | n/a | n/a | profile | n/a |
+| krea2_turbo_t2i_1024 | text-to-image | profile | profile | n/a | n/a | profile | n/a |
 | wan22_t2v_a14b_720p | text-to-video | profile | profile | profile | profile | profile | no-cmd |
 | ltx2.5_twostage_t2v_2gpus | text-to-video | profile | profile | n/a | n/a | no-cmd | no-cmd |
-| cosmos3_nano_t2i_720p | text-to-image | profile | profile | no-cmd (b200: FAIL, b300: FAIL, gb200: FAIL, gb300: FAIL) | profile | n/a | n/a |
 | cosmos3_nano_t2v_720p_189f | text-to-video | profile | profile | no-cmd (b200: profile, b300: profile, gb200: profile, gb300: profile) | profile | n/a | n/a |
-| cosmos3_nano_i2v_720p_189f | image-to-video | profile | profile | no-cmd (b200: profile, b300: profile, gb200: profile, gb300: profile) | profile | n/a | n/a |
 | minimax_h3_t2va_5s | text-to-video | profile | profile | profile | profile | profile | profile |
 | minimax_h3_t2va_5s_4gpu | text-to-video | profile | profile | profile | profile | TODO | profile |
 | minimax_h3_t2va_480p_1gpu | text-to-video | profile | no-cmd | no-cmd | n/a | profile | no-cmd |
 | minimax_h3_ref2va_5s | text-to-video | profile | profile | profile | profile | profile | profile |
-| minimax_h3_fasth3_v2_t2va_5s | text-to-video | profile | profile | n/a | n/a | no-cmd | profile |
+| vidu_s3_avatar_mini_1gpu | text-to-video | profile | profile | n/a | n/a | n/a | n/a |
 | minimax_h3_vgx_v2_1gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
 | minimax_h3_vgx_v2_2gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |
 | minimax_h3_vgx_v2_4gpu | text-to-video | profile | profile | TODO | TODO | TODO | TODO |

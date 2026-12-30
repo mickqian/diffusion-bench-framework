@@ -229,11 +229,11 @@ try:
           all("guardrails" not in p and "max_sequence_length" not in p for p in params), params[:1])
 
     # --- images: JSON to /v1/images/generations
-    case, bench = resolved("cosmos3_nano_t2i_720p")
+    case, bench = resolved("flux3_klein_base_t2i_1024")
     reply["body"] = b'{"data": [{"b64_json": "x"}]}'
     result = throughput(case, bench)
     expected = expected_requests(case, bench)
-    check("Cosmos3 T2I: completes, posting single_e2e's bodies to /v1/images/generations",
+    check("FLUX.3 T2I: completes, posting single_e2e's bodies to /v1/images/generations",
           not result.get("error")
           and [(u, kw["json"]) for u, kw in bench_sent] == [(u, kw["json"]) for u, kw in expected]
           and all(u == "http://fake/v1/images/generations" for u, _ in bench_sent),

@@ -114,9 +114,4 @@ low = cases["minimax_h3_t2va_480p_1gpu"]
 check("minimax_h3_t2va_480p_1gpu: sglang and ComfyUI both run 20 forwards, no override",
       extra_steps(low, "sglang") is None and forwards(low, "sglang") == forwards(low, "comfyui") == 20)
 
-# FastH3 V2: 8 forwards on the checkpoint's rungs everywhere (sglang and vLLM-Omni say 8, FastVideo 9).
-v2 = cases["minimax_h3_fasth3_v2_t2va_5s"]
-check("FastH3 V2: 8 forwards on sglang, vLLM-Omni and FastVideo",
-      {forwards(v2, fw) for fw in ("sglang", "vllm-omni", "fastvideo")} == {8})
-
 sys.exit(fail)

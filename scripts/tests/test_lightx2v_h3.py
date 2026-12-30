@@ -71,13 +71,6 @@ check(
     sorted(c["id"] for c in h3) == ["minimax_h3_ref2va_5s", "minimax_h3_t2va_5s", "minimax_h3_t2va_5s_4gpu"],
     [c["id"] for c in h3],
 )
-v2 = next(c for c in cfg["cases"] if c["id"] == "minimax_h3_fasth3_v2_t2va_5s")
-reason = v2.get("report_framework_reasons", {}).get("lightx2v", "")
-check(
-    "FastH3 V2 is unsupported, with a dated reason naming the missing VSA",
-    v2.get("report_framework_statuses", {}).get("lightx2v") == "unsupported" and "2026-10-08" in reason and "VSA" in reason,
-    reason,
-)
 
 # --- launch command and launch config, per hardware class ------------------------
 downloads = []

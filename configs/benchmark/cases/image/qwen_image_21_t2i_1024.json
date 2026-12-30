@@ -103,6 +103,25 @@
       "num_gpus": 1,
       "serve_args": "",
       "command_profiles": {
+        "b300-cudnn-static-persistent-decode": {
+          "description": "B300: blackwell-cudnn-static plus --cuda-graph-persistent-decode (vllm-omni #10266, retains decode CUDA graphs across requests).",
+          "hardware": [
+            "b300"
+          ],
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic --cuda-graph-persistent-decode",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Promoted from cand-persistent-decode. Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds, fresh server per arm): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). B300 only until other Blackwell hosts are measured."
+        },
         "blackwell-cudnn-static": {
           "serve_args": " --no-diffusion-compile-dynamic",
           "extra_env": {
@@ -120,10 +139,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           }
         },
         "default": {
@@ -132,10 +151,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 1,
           "serve_args": "",
@@ -150,10 +169,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "serve_args": "--enable-cpu-offload --no-enable-cuda-graph-decode",
           "extra_env": {
@@ -173,10 +192,10 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "num_gpus": 1,
           "serve_args": "",
@@ -204,12 +223,28 @@
           "upstream_recipe": {
             "repo": "vllm-project/vllm-omni",
             "path": "recipes/Qwen/Qwen-Image-2.1.md",
-            "commit": "9ab4fabc74f2",
-            "commit_date": "2026-11-16",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
             "section": "Online Serving",
-            "recheck": "Re-checked 2026-11-16: three commits since changed no serving command (9ab4fabc up to 10 reference images, 6c8f6930 decode graph-pool lifetime fix, 725c1c9a Ascend MXFP8 KV cache); the 2026-10-22 note stands: the new exact text-conditioning cache cannot hit the harness's distinct per-request prompts."
+            "recheck": "Re-checked 2026-12-19: #11109 renamed --ulysses-a2a-permute to --ulysses-a2a-backend copy_engine (updated in B300 profiles); #10266 added opt-in --cuda-graph-persistent-decode (added as cand-persistent-decode A/B arm); #12374 restored NCCL default for Qwen-Image-2.1 CUDA Ulysses."
           },
           "notes": "Derived from `blackwell-cudnn-static` (the profile B300 selects). Audit 2026-10-23 (Cosmos3/Wan2.2 finding 3): vLLM-Omni 0da1d831 defaults to TRTLLM_ATTN on sm100/sm103 at head_dim 128 (vllm_omni/platforms/cuda/platform.py, 'Defaulting to diffusion attention backend TRTLLM_ATTN'), and the profiles force CUDNN_ATTN from a 2026-09 B200 qwen-image measurement on vLLM 0.29. Confirmation arm only: a 2026-10-23 B300 bf16 microbenchmark at the real per-rank shapes had trtllm-gen dense (the kernel behind TRTLLM_ATTN) 5-20% behind cuDNN SDPA and FA4 at every shape, so the other cells keep CUDNN_ATTN. Grep the server log for the TRTLLM_ATTN selection. VALIDATION PENDING (wave 4, 4xB300)."
+        },
+        "cand-persistent-decode": {
+          "description": "blackwell-cudnn-static plus --cuda-graph-persistent-decode (vllm-omni #10266, retains decode CUDA graphs across requests). Never selected on its own: A/B arm.",
+          "num_gpus": 1,
+          "serve_args": "--no-diffusion-compile-dynamic --cuda-graph-persistent-decode",
+          "extra_env": {
+            "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
+          },
+          "upstream_recipe": {
+            "repo": "vllm-project/vllm-omni",
+            "path": "recipes/Qwen/Qwen-Image-2.1.md",
+            "commit": "f046f754a0b1",
+            "commit_date": "2026-12-17",
+            "section": "Online Serving"
+          },
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, vllm-omni 0.35.0rc2.dev233+gb839226cd, 2 mirrored rounds): 2.215 / 2.217 s vs blackwell-cudnn-static 2.392 / 2.357 s (-6.7%, every sample below). Promoted as b300-cudnn-static-persistent-decode."
         }
       }
     },
@@ -286,9 +321,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/qwen_image_21/qwen_image_21_torch.json",
-            "commit": "4fe984c0",
-            "commit_date": "2026-10-10",
-            "section": "attn_type torch_sdpa (upstream's torch config); the fused-kernel settings of qwen_image_21.json kept"
+            "commit": "211495fe504b",
+            "commit_date": "2026-11-17",
+            "section": "attn_type torch_sdpa (upstream's torch config); the fused-kernel settings of qwen_image_21.json kept",
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults only; runtime knobs unchanged."
           },
           "description": "torch SDPA attention; everything else kept.",
           "hardware": [
@@ -414,9 +450,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/qwen_image_21/qwen_image_21_torch.json",
-            "commit": "4fe984c0",
-            "commit_date": "2026-10-10",
-            "section": "attn_type torch_sdpa (upstream's torch config); the fused-kernel settings of qwen_image_21.json kept"
+            "commit": "211495fe504b",
+            "commit_date": "2026-11-17",
+            "section": "attn_type torch_sdpa (upstream's torch config); the fused-kernel settings of qwen_image_21.json kept",
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults only; runtime knobs unchanged."
           },
           "notes": "Derived from `blackwell-1gpu-fa2` (the profile B300 selects). Audit 2026-10-23 (image finding 8, Cosmos3/Wan2.2 finding 5): every LightX2V Blackwell cell runs FlashAttention 2 (the sm80 mma.sync path on sm103); torch_sdpa (lightx2v/common/ops/attn/torch_sdpa.py, cuDNN / flash SDPA on B300) was never A/B'd. FA4 is not reachable: the installer deletes flash_attn/cute (no nvidia-cutlass-dsl release satisfies it, see the SKILL), which this arm keeps. torch_sdpa ignores cu_seqlens, which is exact here because every call is one unpadded sequence (batch 1 per CFG rank). VALIDATION PENDING (wave 4, 4xB300)."
         },

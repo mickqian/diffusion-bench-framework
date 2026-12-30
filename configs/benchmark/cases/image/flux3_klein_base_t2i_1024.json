@@ -68,6 +68,20 @@
           "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --enable-breakable-cuda-graph true --encoder-parallel dp",
           "description": "default plus the breakable CUDA graph and --encoder-parallel dp. Never selected on its own: A/B arm.",
           "notes": "Measured on one 4xB300 box, 2026-11-18 (main 9fbab1f6ed, mirrored): default 2.047 / 2.049; cand-bcg 2.051 (the host loop drops from 1.82 to 1.62 s and the request does not move: GPU-bound); cand-encdp 2.046 (--encoder-parallel dp does not reach FLUX.3's text stage); cand-bcg-encdp 2.050 / 2.048. Not promoted. What did move the cell is in sgl-project/sglang#51380 (static streams under CFG parallel), #51387 (SwiGLU kernel) and #51406 (serial VAE decode): 2.047 -> 1.902-1.906 s with #51318."
+        },
+        "cand-fa": {
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa",
+          "description": "default plus --attention-backend fa (Blackwell FA4, matching sglang's FLUX.3 cookbook datacenter preset). Never selected on its own: A/B arm.",
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): default (dynamic_cudnn_sdpa) 1.905 / 1.909 s vs cand-fa 1.918 / 1.923 s (+14 ms slower) vs cand-fa-bcg 1.957 / 1.962 s (+50 ms slower, disables StaticStreams). Not promoted."
+        },
+        "cand-fa-bcg": {
+          "sglang_ref": "current-main",
+          "num_gpus": 2,
+          "serve_args": "--model-type diffusion --warmup-mode server --enable-cfg-parallel --performance-mode speed --attention-backend fa --enable-breakable-cuda-graph true --warmup-resolutions 1024x1024",
+          "description": "cand-fa plus breakable CUDA graphs captured at 1024x1024. Never selected on its own: A/B arm.",
+          "notes": "Measured 2026-12-20 on 4xB300 (ab1219, sglang e0a9f8f7, 2 mirrored rounds): 1.957 / 1.962 s vs default 1.905 / 1.909 s (+50 ms slower because BCG disables StaticStreams). Not promoted."
         }
       }
     },
@@ -145,8 +159,110 @@
       "reason": "LightX2V main has no FLUX.3 serving path (2026-10-15): no flux3 / flux-3-image code or PR in ModelTC/LightX2V; its FLUX coverage ends at FLUX.2."
     },
     "trtllm-visual": {
-      "status": "unsupported",
-      "reason": "No FLUX.3 pipeline on TensorRT-LLM main (2026-10-16); NVIDIA/TensorRT-LLM#20430 adds it and is still a draft."
+      "status": "supported",
+      "num_gpus": 2,
+      "serve_args": "",
+      "extra_env": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:False"
+      },
+      "extra_env_reason": "The harness exports PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True. Under it, TRT-LLM rank 0 CUDA IPC media handoff requires pidfd_getfd (denied in restricted containers); plain segments use cudaIpcMemHandle instead.",
+      "http_server": {
+        "bin": "trtllm-serve",
+        "args_template": [
+          "serve",
+          "{model}",
+          "--host",
+          "{host}",
+          "--port",
+          "{port}"
+        ],
+        "health_path": "/health"
+      },
+      "http_request": {
+        "text-to-image": {
+          "endpoint": "/v1/images/generations"
+        }
+      },
+      "visual_gen_args": {
+        "attention_config": {
+          "backend": "VANILLA"
+        },
+        "parallel_config": {
+          "cfg_size": 2
+        },
+        "torch_compile_config": {
+          "enable": true
+        },
+        "cuda_graph_config": {
+          "enable": false
+        },
+        "compilation_config": {
+          "resolutions": [
+            [
+              1024,
+              1024
+            ]
+          ],
+          "num_frames": [
+            1
+          ]
+        }
+      },
+      "command_profiles": {
+        "default": {
+          "description": "TensorRT-LLM VisualGen 1.4.0rc7: BF16 FLUX.3 Klein Base with CFG parallel 2, torch.compile on, VANILLA attention.",
+          "framework_ref": "tensorrt-llm 1.4.0rc7 (d420e3d964, 2026-12-12)",
+          "num_gpus": 2,
+          "serve_args": "",
+          "upstream_recipe": {
+            "repo": "NVIDIA/TensorRT-LLM",
+            "path": "examples/visual_gen/configs/flux3-fp4-1gpu.yaml",
+            "commit": "d6e5f2af1a57",
+            "commit_date": "2026-12-02",
+            "section": "FLUX.3 VisualGen config adapted to BF16 (variant unset) and CFG parallel 2"
+          },
+          "notes": "TensorRT-LLM VisualGen added FLUX.3 Klein and Klein Base in NVIDIA/TensorRT-LLM#21830 (2026-12-02, shipped in 1.4.0rc7). Leaves pipeline_config.variant unset for native BF16 weights (the example YAML selects nvfp4, which is lossy and out of scope for the main BF16 comparison) and sets parallel_config.cfg_size=2 to match sglang/vLLM-Omni/ComfyUI 2-GPU CFG parallelism. torch.compile enabled per lossless competitor policy. VALIDATION PENDING on 2xB300."
+        },
+        "cand-fa4": {
+          "description": "TensorRT-LLM VisualGen FLUX.3 Klein Base with FA4 attention in place of VANILLA. Never selected on its own: A/B arm.",
+          "framework_ref": "tensorrt-llm 1.4.0rc7 (d420e3d964, 2026-12-12)",
+          "num_gpus": 2,
+          "serve_args": "",
+          "visual_gen_args": {
+            "attention_config": {
+              "backend": "FA4"
+            },
+            "parallel_config": {
+              "cfg_size": 2
+            },
+            "torch_compile_config": {
+              "enable": true
+            },
+            "cuda_graph_config": {
+              "enable": false
+            },
+            "compilation_config": {
+              "resolutions": [
+                [
+                  1024,
+                  1024
+                ]
+              ],
+              "num_frames": [
+                1
+              ]
+            }
+          },
+          "upstream_recipe": {
+            "repo": "NVIDIA/TensorRT-LLM",
+            "path": "examples/visual_gen/configs/flux3-fp4-1gpu.yaml",
+            "commit": "d6e5f2af1a57",
+            "commit_date": "2026-12-02",
+            "section": "FLUX.3 VisualGen config with FA4 attention on Blackwell"
+          },
+          "notes": "A/B arm testing attention_config.backend=FA4 vs VANILLA on 2xB300. VALIDATION PENDING."
+        }
+      }
     },
     "comfyui": {
       "status": "supported",
@@ -171,10 +287,10 @@
           "upstream_recipe": {
             "repo": "Comfy-Org/workflow_templates",
             "path": "templates/image_flux3_klein_t2i.json",
-            "commit": "369c1ed12496",
-            "commit_date": "2026-10-17",
+            "commit": "eabca39e45ea",
+            "commit_date": "2026-12-10",
             "section": "Text to Image (FLUX 3 Image Klein) subgraph",
-            "recheck": "Re-checked 2026-10-22: the template's default steps went 25 -> 50 (the case sets steps), model files were renamed with hyphens, and an optional Flux3LayoutPrompt node was added; sampler, scheduler and graph are unchanged."
+            "recheck": "Re-checked 2026-12-19: #1450 replaced TextGenerate with TextGenerateV2 in the prompt-upsampler branch (omitted here because the case carries the upsampled caption) and #1551 updated docs; sampler/scheduler/graph unchanged."
           },
           "num_gpus": 2,
           "serve_args": "--gpu-only",

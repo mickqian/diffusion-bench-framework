@@ -89,7 +89,7 @@
       "command_profiles": {
         "b300-4gpu-cfg2-usp2-a2a-preencode": {
           "num_gpus": 4,
-          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
@@ -106,11 +106,11 @@
         },
         "b300-4gpu-cfg2-usp2-vaepp-devpost-a2a": {
           "num_gpus": 4,
-          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "B300: blackwell-4gpu-cfg2-usp2-vaepp-devpost plus --ulysses-a2a-permute (copy-engine Ulysses exchange, vllm-omni #9922).",
+          "description": "B300: blackwell-4gpu-cfg2-usp2-vaepp-devpost plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange, vllm-omni #9922).",
           "notes": "Promoted from cand-a2a-permute. Measured on one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849 on vllm 0.33.0, single_e2e medians, a fresh server per arm). Two rounds: 97.710 / 97.656 -> 94.642 / 94.561 s (-3.1% / -3.2%). sglang on the same box: 88.967 s; TRT-LLM: 93.673 s. B300 only: the other Blackwell hosts keep their profile until they are measured.",
           "hardware": [
             "b300"
@@ -258,7 +258,7 @@
         },
         "cand-permute": {
           "description": "Symmetric-memory Ulysses all-to-all (PR #6340: does not change the attention math). Never selected on its own: A/B arm, picked with --hardware-profile <name>.",
-          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
@@ -329,12 +329,12 @@
         },
         "cand-a2a-permute": {
           "num_gpus": 4,
-          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
-          "description": "blackwell-4gpu-cfg2-usp2-vaepp-devpost plus --ulysses-a2a-permute (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
-          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-permute`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 97.710 / 97.656 -> 94.642 / 94.561 s (-3.1% / -3.2%). sglang on the same box: 88.967 s; TRT-LLM: 93.673 s. Promoted as b300-4gpu-cfg2-usp2-vaepp-devpost-a2a."
+          "description": "blackwell-4gpu-cfg2-usp2-vaepp-devpost plus --ulysses-a2a-backend copy_engine (copy-engine Ulysses exchange). Never selected on its own: A/B arm.",
+          "notes": "vLLM-Omni #9922 (2026-11-13): Ulysses all-to-all over the CUDA copy engine instead of NCCL, off by default (`--ulysses-a2a-backend copy_engine`). Upstream reports Qwen-Image SP2 1536^2 10.717 -> 10.467 s (-2.34%) and 512^2 5.524 -> 5.506 s on L20X, against its own earlier LSA kernel, pixel hashes identical. Round 1, one 4xB300 box, 2026-11-19 (vLLM-Omni 24e5472849, single_e2e medians, selected profile -> cand-a2a-permute): Qwen-Image-2.1 2 GPUs 1.435 -> 1.385 s (-3.5%); FastH3 V2 7.785 -> 7.338 (-5.7%); MiniMax-H3 4 GPUs 36.613 -> 34.779 (-5.0%); Wan2.2 97.710 -> 94.642 (-3.1%). sglang on the same box: 1.311 / 5.040 / 31.530 / 88.967 s. Confirmation (2026-11-19): Two rounds: 97.710 / 97.656 -> 94.642 / 94.561 s (-3.1% / -3.2%). sglang on the same box: 88.967 s; TRT-LLM: 93.673 s. Promoted as b300-4gpu-cfg2-usp2-vaepp-devpost-a2a."
         },
         "cand-preencode": {
           "num_gpus": 4,
@@ -361,7 +361,7 @@
         },
         "cand-a2a-preencode": {
           "num_gpus": 4,
-          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "serve_args": "--num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "DIFFUSION_ATTENTION_BACKEND": "CUDNN_ATTN"
           },
@@ -423,9 +423,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/wan22/wan_moe_t2v.json",
-            "commit": "cc942919",
-            "commit_date": "2026-10-15",
-            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa"
+            "commit": "211495fe504b",
+            "commit_date": "2026-11-17",
+            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa",
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults only; runtime knobs unchanged."
           },
           "description": "torch SDPA in both attention slots; parallel settings kept.",
           "hardware": [
@@ -502,9 +503,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/wan22/wan_moe_t2v.json",
-            "commit": "cc942919",
-            "commit_date": "2026-10-15",
-            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa"
+            "commit": "211495fe504b",
+            "commit_date": "2026-11-17",
+            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa",
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults only; runtime knobs unchanged."
           },
           "notes": "Derived from `blackwell-fa2` (the profile B300 selects). Audit 2026-10-23 (image finding 8, Cosmos3/Wan2.2 finding 5): every LightX2V Blackwell cell runs FlashAttention 2 (the sm80 mma.sync path on sm103); torch_sdpa (lightx2v/common/ops/attn/torch_sdpa.py, cuDNN / flash SDPA on B300) was never A/B'd. FA4 is not reachable: the installer deletes flash_attn/cute (no nvidia-cutlass-dsl release satisfies it, see the SKILL), which this arm keeps. torch_sdpa ignores cu_seqlens, which is exact here because every call is one unpadded sequence (batch 1 per CFG rank). VALIDATION PENDING (wave 4, 4xB300)."
         },
@@ -518,9 +520,10 @@
           "upstream_recipe": {
             "repo": "ModelTC/LightX2V",
             "path": "configs/wan22/wan_moe_t2v.json",
-            "commit": "cc942919",
-            "commit_date": "2026-10-15",
-            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa"
+            "commit": "211495fe504b",
+            "commit_date": "2026-11-17",
+            "section": "T2V A14B config (CFG 2 x Ulysses 2 added by this harness), attention slots set to torch_sdpa",
+            "recheck": "Re-checked 2026-12-19: #1725 added request_defaults only; runtime knobs unchanged."
           },
           "description": "torch SDPA in both attention slots; parallel settings kept. With expandable_segments:False. Never selected on its own: A/B arm.",
           "notes": "Fairness check (wave 5): sglang gained 3-4.4% from expandable_segments:False on RunPod B300 (its IPC all-to-all was falling back to NCCL); this arm checks whether the allocator setting alone helps this framework too. VALIDATION PENDING (wave 5, 4xB300).",

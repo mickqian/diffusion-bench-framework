@@ -12,6 +12,11 @@ from __future__ import annotations
 from typing import Any
 
 from diffusion_bench.config_guard import apply_hardware_statuses, hardware_candidates
+from diffusion_bench.tco import (
+    case_modality_and_duration,
+    compute_cell_tco,
+    resolve_gpu_hourly_usd,
+)
 
 REPO_URL = "https://github.com/mickqian/diffusion-bench-framework"
 
@@ -100,7 +105,13 @@ def _profile_of(row: dict) -> str:
     return (row.get("framework_metadata") or {}).get("profile") or "default"
 
 
-def build_single_e2e_rows(merged: dict, config_cases: dict, case_order) -> tuple[list, int, int]:
+def build_single_e2e_rows(
+    merged: dict,
+    config_cases: dict,
+    case_order,
+    *,
+    gpu_hourly_usd: float | None = None,
+) -> tuple[list, int, int]:
     ok_rows, failed_rows = _rows_by_mode(merged, "single_e2e")
     # A case that ran only in throughput mode has no single-request row to show.
     measured = {cid for (cid, _fw) in list(ok_rows) + list(failed_rows)}
@@ -109,6 +120,7 @@ def build_single_e2e_rows(merged: dict, config_cases: dict, case_order) -> tuple
         if case_id not in measured:
             continue
         cfg = config_cases[case_id]
+        modality, video_duration_s = case_modality_and_duration(cfg)
         cells: dict[str, Any] = {}
         competitor_lat: dict[str, float] = {}
         for fw in FRAMEWORK_ORDER:
@@ -117,15 +129,26 @@ def build_single_e2e_rows(merged: dict, config_cases: dict, case_order) -> tuple
                 cells[fw] = override
                 continue
             row = ok_rows[(case_id, fw)]
+            gpus = row.get("num_gpus", cfg["num_gpus"])
             # `status: "ok"` is load-bearing, not decoration: the live renderer
             # (bnxVal in docs/index.html) treats any cell without it as missing,
             # so omitting it publishes a whole run as "n/a".
-            cells[fw] = {
-                "gpus": row.get("num_gpus", cfg["num_gpus"]),
+            cell = {
+                "gpus": gpus,
                 "profile": _profile_of(row),
                 "status": "ok",
                 "latency_s": round(row["latency_s"], 3),
             }
+            cell.update(
+                compute_cell_tco(
+                    modality=modality,
+                    video_duration_s=video_duration_s,
+                    gpus=gpus,
+                    gpu_hourly_usd=gpu_hourly_usd,
+                    latency_s=row["latency_s"],
+                )
+            )
+            cells[fw] = cell
             if fw != "sglang":
                 competitor_lat[fw] = row["latency_s"]
         sgl = ok_rows.get((case_id, "sglang"))
@@ -141,8 +164,12 @@ def build_single_e2e_rows(merged: dict, config_cases: dict, case_order) -> tuple
             "details": case_details(cfg),
             "gpus": f"{cfg['num_gpus']} GPU",
             "mode": "single_e2e",
+            "modality": modality,
+            "tco_unit": "$/video-min" if modality == "video" else "$/1K images",
             "cells": cells,
         }
+        if video_duration_s is not None:
+            entry["video_duration_s"] = video_duration_s
         if sgl is None:
             entry["winner"] = (
                 min(competitor_lat, key=competitor_lat.get) if competitor_lat else "n/a"
@@ -167,7 +194,13 @@ def build_single_e2e_rows(merged: dict, config_cases: dict, case_order) -> tuple
     return rows, wins, comparable
 
 
-def build_throughput_rows(merged: dict, config_cases: dict, case_order) -> tuple[list, int, int]:
+def build_throughput_rows(
+    merged: dict,
+    config_cases: dict,
+    case_order,
+    *,
+    gpu_hourly_usd: float | None = None,
+) -> tuple[list, int, int]:
     """Throughput is opt-in per case, so only the cases that actually produced
     throughput rows appear — an absent case is out of scope, not a failure."""
     ok_rows, failed_rows = _rows_by_mode(merged, "throughput")
@@ -177,6 +210,7 @@ def build_throughput_rows(merged: dict, config_cases: dict, case_order) -> tuple
         if case_id not in measured:
             continue
         cfg = config_cases[case_id]
+        modality, video_duration_s = case_modality_and_duration(cfg)
         cells: dict[str, Any] = {}
         competitor_qps: dict[str, float] = {}
         for fw in FRAMEWORK_ORDER:
@@ -186,8 +220,9 @@ def build_throughput_rows(merged: dict, config_cases: dict, case_order) -> tuple
                 continue
             row = ok_rows[(case_id, fw)]
             metrics = row.get("metrics") or {}
+            gpus = row.get("num_gpus", cfg["num_gpus"])
             cell = {
-                "gpus": row.get("num_gpus", cfg["num_gpus"]),
+                "gpus": gpus,
                 "profile": _profile_of(row),
                 "status": "ok",
             }
@@ -201,6 +236,15 @@ def build_throughput_rows(merged: dict, config_cases: dict, case_order) -> tuple
             ):
                 if isinstance(metrics.get(src), (int, float)):
                     cell[dst] = round(metrics[src], 4)
+            cell.update(
+                compute_cell_tco(
+                    modality=modality,
+                    video_duration_s=video_duration_s,
+                    gpus=gpus,
+                    gpu_hourly_usd=gpu_hourly_usd,
+                    qps=metrics.get("throughput_rps"),
+                )
+            )
             cells[fw] = cell
             if fw != "sglang" and isinstance(metrics.get("throughput_rps"), (int, float)):
                 competitor_qps[fw] = metrics["throughput_rps"]
@@ -218,8 +262,12 @@ def build_throughput_rows(merged: dict, config_cases: dict, case_order) -> tuple
             "details": case_details(cfg),
             "gpus": f"{cfg['num_gpus']} GPU",
             "mode": "throughput",
+            "modality": modality,
+            "tco_unit": "$/video-min" if modality == "video" else "$/1K images",
             "cells": cells,
         }
+        if video_duration_s is not None:
+            entry["video_duration_s"] = video_duration_s
         if not isinstance(sgl_qps, (int, float)):
             entry["winner"] = (
                 max(competitor_qps, key=competitor_qps.get) if competitor_qps else "n/a"
@@ -430,9 +478,25 @@ def build_sections(
     config_cases = {c["id"]: c for c in resolved_config["cases"]}
     case_order = [c["id"] for c in config["cases"] if c["id"] in attempted]
     versions = framework_versions(merged)
+    gpu_family, gpu_hourly_usd = resolve_gpu_hourly_usd(
+        gpu, hardware=merged.get("hardware")
+    )
+    tco_pricing = (
+        {
+            "gpu_family": gpu_family,
+            "gpu_hourly_usd": gpu_hourly_usd,
+            "currency": "USD",
+            "video_metric": "$/video-min",
+            "image_metric": "$/1K images",
+        }
+        if gpu_hourly_usd is not None
+        else None
+    )
     sections = []
 
-    single_rows, s_wins, s_cmp = build_single_e2e_rows(merged, config_cases, case_order)
+    single_rows, s_wins, s_cmp = build_single_e2e_rows(
+        merged, config_cases, case_order, gpu_hourly_usd=gpu_hourly_usd
+    )
     if single_rows:
         sections.append(
             {
@@ -453,13 +517,17 @@ def build_sections(
                 "rows": single_rows,
             }
         )
+        if tco_pricing:
+            sections[-1]["tco_pricing"] = tco_pricing
         if reproduce:
             sections[-1]["reproduce"] = reproduce
             sections[-1]["reproduce_link"] = reproduce_link(
                 reproduce, merged.get("commit_sha")
             )
 
-    tput_rows, t_wins, t_cmp = build_throughput_rows(merged, config_cases, case_order)
+    tput_rows, t_wins, t_cmp = build_throughput_rows(
+        merged, config_cases, case_order, gpu_hourly_usd=gpu_hourly_usd
+    )
     if tput_rows:
         sections.append(
             {
@@ -481,6 +549,8 @@ def build_sections(
                 "rows": tput_rows,
             }
         )
+        if tco_pricing:
+            sections[-1]["tco_pricing"] = tco_pricing
         if reproduce:
             sections[-1]["reproduce"] = reproduce
             sections[-1]["reproduce_link"] = reproduce_link(

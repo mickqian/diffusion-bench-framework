@@ -28,8 +28,15 @@ def check(name, cond, detail=""):
 config = json.loads((ROOT / "configs" / "comparison_configs.json").read_text())
 retired = json.loads((ROOT / "configs" / "benchmark" / "retired_cases.json").read_text())["cases"]
 current = {c["id"] for c in config["cases"]}
-check("the retired file names LTX-2 and LTX-2.3",
-      {c["id"] for c in retired} == {"ltx2_twostage_t2v", "ltx2.3_twostage_t2v_2gpus"}, [c["id"] for c in retired])
+check("the retired file names the retired cases",
+      {c["id"] for c in retired} == {
+          "ltx2_twostage_t2v",
+          "ltx2.3_twostage_t2v_2gpus",
+          "ideogram4_t2i_1024_2gpu_tp",
+          "cosmos3_nano_t2i_720p",
+          "cosmos3_nano_i2v_720p_189f",
+          "minimax_h3_fasth3_v2_t2va_5s",
+      }, [c["id"] for c in retired])
 check("no retired case is back in the matrix", not current & {c["id"] for c in retired})
 for c in retired:
     check(f"{c['id']}: carries what a row shows",

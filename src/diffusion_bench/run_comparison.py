@@ -47,7 +47,7 @@ from pathlib import Path
 
 import requests
 
-from diffusion_bench import comfyui_client, fastvideo_client
+from diffusion_bench import comfyui_client, fastvideo_client, vidu_s3_client
 from diffusion_bench.config_guard import apply_hardware_statuses
 
 # ---------------------------------------------------------------------------
@@ -263,6 +263,8 @@ FRAMEWORK_PROFILE_RUNTIME_KEYS = SGLANG_PROFILE_RUNTIME_KEYS | {
     "comfyui",
     "visual_gen_args",
     "request_extra",
+    "vllm_omni_deploy_config",
+    "realtime_video",
 }
 
 # Downloaded reference images keyed by URL; per-request variant files keyed by
@@ -365,6 +367,9 @@ def _build_vllm_cmd(case: dict, fw_cfg: dict, port: int) -> list[str]:
     ]
     if fw_cfg.get("use_omni_arg", True):
         cmd.append("--omni")
+    if fw_cfg.get("vllm_omni_deploy_config"):
+        deploy_yaml, media_dir = vidu_s3_client.write_vllm_omni_deploy_yaml(case, fw_cfg, port)
+        cmd += ["--deploy-config", deploy_yaml, "--allowed-local-media-path", media_dir]
     if fw_cfg.get("serve_args", "").strip():
         cmd += fw_cfg["serve_args"].strip().split()
     # vLLM-Omni's --usp/--ring are its Ulysses/ring degrees. Missing them here
@@ -571,6 +576,32 @@ def _write_lightx2v_config(
         # lightx2v_config may set use_compile:false to opt a model out if it breaks.
         cfg.setdefault("use_compile", True)
 
+    # LightX2V #1725 rejects request fields at the top level of --config_json
+    # and requires them under `request_defaults`.
+    request_defaults = dict(cfg.pop("request_defaults", {}) or {})
+    for key in (
+        "seed",
+        "resolution",
+        "aspect_ratio",
+        "num_frames",
+        "size",
+        "prompt",
+        "negative_prompt",
+        "save_result_path",
+        "image_path",
+        "video_path",
+        "audio_path",
+        "last_frame_path",
+        "i2i_denoise_strength",
+        "draft_steps",
+        "resample_source_video",
+        "resample_start_step",
+    ):
+        if key in cfg:
+            request_defaults.setdefault(key, cfg.pop(key))
+    if request_defaults:
+        cfg["request_defaults"] = request_defaults
+
     config_path = os.path.join(
         tempfile.gettempdir(), f"lightx2v_config_{case['id']}.json"
     )
@@ -711,6 +742,9 @@ def _build_generic_http_cmd(case: dict, fw_cfg: dict, port: int) -> list[str]:
         if not has_tp:
             cmd += [tp_flag, str(num_gpus)]
 
+    if fw_cfg.get("vllm_omni_deploy_config"):
+        deploy_yaml, media_dir = vidu_s3_client.write_vllm_omni_deploy_yaml(case, fw_cfg, port)
+        cmd += ["--deploy-config", deploy_yaml, "--allowed-local-media-path", media_dir]
     if fw_cfg.get("serve_args", "").strip():
         cmd += fw_cfg["serve_args"].strip().split()
     return cmd
@@ -876,6 +910,9 @@ def _build_comfyui_cmd(case: dict, fw_cfg: dict, port: int) -> list[str]:
         "--output-directory",
         str(workspace / "output"),
     ]
+    if fw_cfg.get("vllm_omni_deploy_config"):
+        deploy_yaml, media_dir = vidu_s3_client.write_vllm_omni_deploy_yaml(case, fw_cfg, port)
+        cmd += ["--deploy-config", deploy_yaml, "--allowed-local-media-path", media_dir]
     if fw_cfg.get("serve_args", "").strip():
         cmd += fw_cfg["serve_args"].strip().split()
     return cmd
@@ -1555,6 +1592,18 @@ def _build_sglang_payload(case: dict, config: dict | None = None) -> dict:
         if key in case:
             payload[key] = case[key]
     payload.update(_request_extra(case, "sglang", config))
+    if case.get("vidu_s3_media"):
+        media = vidu_s3_client.ensure_vidu_s3_media(case)
+        if "image_path" in media:
+            payload["input_reference"] = media["image_path"]
+        if "audio_path" in media:
+            payload["audio_path"] = media["audio_path"]
+        if "video_path" in media:
+            payload["video_path"] = media["video_path"]
+        if "reference_image_paths" in media:
+            payload["reference_images"] = list(media["reference_image_paths"])
+        for k in [k for k, v in payload.items() if v is None]:
+            payload.pop(k, None)
     return payload
 
 
@@ -1699,6 +1748,12 @@ def send_video_request_sglang(
             raise TimeoutError(f"Video generation timed out after {REQUEST_TIMEOUT}s")
 
     server_s = _prompt_set_video_reply(base_url, job_id, poll_data, case)
+    if case.get("vidu_s3_media") and server_s is None:
+        content_resp = _get_drained(f"{base_url}/v1/videos/{job_id}/content", timeout=REQUEST_TIMEOUT)
+        _raise_for_status(content_resp)
+        expect_audio = bool((case.get("vidu_s3_media") or {}).get("expect_audio"))
+        fastvideo_client.check_mp4(content_resp.content, audio=expect_audio)
+        _keep_video_reply("sglang", case, content_resp.content)
     client_latency = time.time() - start
 
     if server_s is not None:
@@ -1820,6 +1875,21 @@ def send_image_conditioned_request_sglang(
 def send_request_vllm_omni(base_url: str, case: dict, config: dict) -> LatencyBreakdown:
     """Send request via vLLM-Omni's OpenAI-compatible diffusion endpoints."""
     task = case["task"]
+    fw_entry = (case.get("frameworks") or {}).get("vllm-omni") or {}
+    if case.get("vidu_s3_media") or fw_entry.get("realtime_video"):
+        media = vidu_s3_client.ensure_vidu_s3_media(case)
+        extra = _request_extra(case, "vllm-omni", config)
+        payload = vidu_s3_client.build_vllm_omni_realtime_payload(case, media, extra)
+        expect_audio = bool((case.get("vidu_s3_media") or {}).get("expect_audio"))
+        latency, stats, media_bytes = vidu_s3_client.send_vllm_omni_realtime_video(
+            base_url, payload, REQUEST_TIMEOUT, expect_audio=expect_audio
+        )
+        _keep_video_reply("vllm-omni", case, media_bytes)
+        print(
+            f"  Generated in {latency:.2f}s (vllm-omni realtime; "
+            f"ttfw={stats.get('ttfw_s')}s, chunks={stats.get('chunk_count')}, bytes={stats.get('bytes')})"
+        )
+        return LatencyBreakdown(client_s=latency)
     if task in ("text-to-video", "image-to-video", "text-image-to-video"):
         data = {
             "prompt": case["prompt"],
@@ -3135,7 +3205,11 @@ def run_single_request(
             )
             print(f"  Server-side perf dump {perf_dump_note}")
         else:
-            perf_dump_path = os.path.join(str(log_dir), f"perf_{case['id']}_measured.json")
+            # SGLang validates that perf_dump_path stays within the server's
+            # output directory (`outputs/` relative to cwd).
+            perf_dir = Path("outputs") / "_bench_perf"
+            perf_dir.mkdir(parents=True, exist_ok=True)
+            perf_dump_path = os.path.join("outputs", "_bench_perf", f"perf_{case['id']}_measured.json")
             if os.path.exists(perf_dump_path):
                 os.remove(perf_dump_path)
             print("  Sending one unmeasured request for the server-side breakdown...")
@@ -3164,6 +3238,9 @@ def run_single_request(
             except Exception as e:
                 perf_dump_note = f"failed: {e}"
                 print(f"  Server-side perf dump {perf_dump_note}")
+            finally:
+                if os.path.exists(perf_dump_path):
+                    os.remove(perf_dump_path)
     result["latency_s"] = round(median_client, 3)
     metrics = {
         "client_latency_s": round(median_client, 3),

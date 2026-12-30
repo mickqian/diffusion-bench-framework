@@ -1,0 +1,72 @@
+{
+  "_comment": "Reference hourly cloud/on-demand GPU pricing (USD per GPU-hour) used to compute $/video-min (primary video North Star) and $/1K images (secondary image metric). Keeping one explicit, auditable rate table prevents cross-hardware TCO drift.",
+  "currency": "USD",
+  "updated_at": "2026-12-20",
+  "gpu_hourly_usd": {
+    "gb300": {
+      "label": "NVIDIA GB300",
+      "usd_per_gpu_hour": 6.0,
+      "vendor": "NVIDIA"
+    },
+    "b300": {
+      "label": "NVIDIA B300",
+      "usd_per_gpu_hour": 5.5,
+      "vendor": "NVIDIA"
+    },
+    "gb200": {
+      "label": "NVIDIA GB200",
+      "usd_per_gpu_hour": 5.0,
+      "vendor": "NVIDIA"
+    },
+    "b200": {
+      "label": "NVIDIA B200",
+      "usd_per_gpu_hour": 4.5,
+      "vendor": "NVIDIA"
+    },
+    "mi355x": {
+      "label": "AMD Instinct MI355X",
+      "usd_per_gpu_hour": 4.2,
+      "vendor": "AMD"
+    },
+    "mi350x": {
+      "label": "AMD Instinct MI350X",
+      "usd_per_gpu_hour": 3.6,
+      "vendor": "AMD"
+    },
+    "h200": {
+      "label": "NVIDIA H200",
+      "usd_per_gpu_hour": 3.5,
+      "vendor": "NVIDIA"
+    },
+    "h100": {
+      "label": "NVIDIA H100",
+      "usd_per_gpu_hour": 2.8,
+      "vendor": "NVIDIA"
+    },
+    "mi300x": {
+      "label": "AMD Instinct MI300X",
+      "usd_per_gpu_hour": 2.2,
+      "vendor": "AMD"
+    },
+    "rtxpro6000": {
+      "label": "NVIDIA RTX PRO 6000 Blackwell",
+      "usd_per_gpu_hour": 1.8,
+      "vendor": "NVIDIA"
+    },
+    "rtx5090": {
+      "label": "NVIDIA RTX 5090",
+      "usd_per_gpu_hour": 0.9,
+      "vendor": "NVIDIA"
+    },
+    "rtx4090": {
+      "label": "NVIDIA RTX 4090",
+      "usd_per_gpu_hour": 0.6,
+      "vendor": "NVIDIA"
+    },
+    "gb10": {
+      "label": "NVIDIA GB10",
+      "usd_per_gpu_hour": 0.5,
+      "vendor": "NVIDIA"
+    }
+  }
+}

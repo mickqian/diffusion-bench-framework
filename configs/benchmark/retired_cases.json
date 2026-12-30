@@ -70,6 +70,146 @@
         "replaced_by": "ltx2.5_twostage_t2v_2gpus",
         "last_built_at": "bcb659a"
       }
+    },
+    {
+      "id": "ideogram4_t2i_1024_2gpu_tp",
+      "model": "ideogram-ai/ideogram-4-fp8",
+      "task": "text-to-image",
+      "label": "Ideogram-4 (FP8) T2I",
+      "prompt": "A futuristic cyberpunk city at night, neon lights reflecting on wet streets",
+      "width": 1024,
+      "height": 1024,
+      "seed": 42,
+      "num_gpus": 2,
+      "num_inference_steps": 20,
+      "guidance_scale": null,
+      "report_framework_statuses": {
+        "vllm-omni": "unsupported",
+        "lightx2v": "unsupported",
+        "trtllm-visual": "unsupported",
+        "fastvideo": "unsupported"
+      },
+      "report_framework_reasons": {
+        "vllm-omni": "Latest vLLM-Omni has no Ideogram-4 serving path (image-gen coverage is FLUX/Qwen-Image/Wan).",
+        "lightx2v": "Latest LightX2V has no Ideogram-4 serving path.",
+        "trtllm-visual": "Latest TensorRT-LLM VisualGen has no Ideogram-4 serving path (coverage is FLUX/Wan/LTX-2/Qwen-Image/Cosmos3).",
+        "fastvideo": "No Ideogram pipeline in FastVideo main (2b164405c3d1, 2026-10-07)."
+      },
+      "measured_frameworks": [
+        "comfyui",
+        "sglang"
+      ],
+      "retired": {
+        "date": "2026-12-19",
+        "reason": "Retired on low cross-framework coverage (only sglang + comfyui; vLLM-Omni, TRT-LLM VisualGen and LightX2V have no Ideogram-4 serving path).",
+        "last_built_at": "c64cb3e"
+      }
+    },
+    {
+      "id": "cosmos3_nano_t2i_720p",
+      "model": "nvidia/Cosmos3-Nano",
+      "task": "text-to-image",
+      "label": "Cosmos3-Nano T2I 720p",
+      "prompt": "A warehouse robot folds a blue cloth on a clean workbench.",
+      "width": 1280,
+      "height": 720,
+      "seed": 0,
+      "num_gpus": 2,
+      "num_inference_steps": 35,
+      "guidance_scale": 6.0,
+      "report_framework_statuses": {
+        "lightx2v": "no_profile",
+        "comfyui": "unsupported",
+        "fastvideo": "unsupported"
+      },
+      "report_framework_reasons": {
+        "lightx2v": "LightX2V 19c19614 serves Cosmos3 (cosmos3 runner, configs/cosmos3/cosmos3_nano_omni.json), but only a Blackwell profile exists (2026-10-23); Hopper and AMD need their own attention choice and a measurement.",
+        "comfyui": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25.",
+        "fastvideo": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
+      },
+      "measured_frameworks": [
+        "sglang",
+        "trtllm-visual",
+        "vllm-omni"
+      ],
+      "retired": {
+        "date": "2026-12-19",
+        "reason": "Trimmed Cosmos3-Nano from 3 slots to 1 (cosmos3_nano_t2v_720p_189f) as HF 30d downloads dropped to ~53K.",
+        "last_built_at": "c64cb3e"
+      }
+    },
+    {
+      "id": "cosmos3_nano_i2v_720p_189f",
+      "model": "nvidia/Cosmos3-Nano",
+      "task": "image-to-video",
+      "label": "Cosmos3-Nano I2V 720p",
+      "prompt": "A dashcam car drives along a coastal mountain road and brakes as rocks fall ahead.",
+      "width": 1280,
+      "height": 720,
+      "num_frames": 189,
+      "fps": 24,
+      "seed": 1111,
+      "num_gpus": 4,
+      "num_inference_steps": 35,
+      "guidance_scale": 6.0,
+      "report_framework_statuses": {
+        "lightx2v": "no_profile",
+        "comfyui": "unsupported",
+        "fastvideo": "unsupported"
+      },
+      "report_framework_reasons": {
+        "lightx2v": "LightX2V 19c19614 serves Cosmos3 (cosmos3 runner, configs/cosmos3/cosmos3_nano_omni.json), but only a Blackwell profile exists (2026-10-23); Hopper and AMD need their own attention choice and a measurement.",
+        "comfyui": "ComfyUI core has no Cosmos3: comfy/ldm/cosmos covers Cosmos Predict1 and Predict2 only (CosmosT2V/I2V, CosmosT2IPredict2/I2VPredict2 in comfy/supported_models.py) at master 88ab4a06, 2026-09-25.",
+        "fastvideo": "FastVideo main (2b164405c3d1, 2026-10-07) has Cosmos Predict2/2.5 and GEN3C pipelines but no Cosmos3."
+      },
+      "measured_frameworks": [
+        "lightx2v",
+        "sglang",
+        "trtllm-visual",
+        "vllm-omni"
+      ],
+      "retired": {
+        "date": "2026-12-19",
+        "reason": "Trimmed Cosmos3-Nano from 3 slots to 1 (cosmos3_nano_t2v_720p_189f); T2V and I2V shared identical 4-GPU topology and latency.",
+        "last_built_at": "c64cb3e"
+      }
+    },
+    {
+      "id": "minimax_h3_fasth3_v2_t2va_5s",
+      "model": "FastVideo/FastVideo-FastH3-8-Step-V2",
+      "task": "text-to-video",
+      "label": "FastH3 8-Step V2 T2V+A (distilled)",
+      "prompt": "At night, while their owner sleeps in a bedroom, three cats march in loudly playing tiny brass instruments, then abruptly file out.",
+      "width": 1344,
+      "height": 768,
+      "num_frames": 124,
+      "fps": 24,
+      "seed": 1101,
+      "num_gpus": 4,
+      "num_inference_steps": 8,
+      "guidance_scale": null,
+      "report_framework_statuses": {
+        "lightx2v": "unsupported",
+        "trtllm-visual": "unsupported",
+        "diffusers": "unsupported",
+        "comfyui": "no_profile"
+      },
+      "report_framework_reasons": {
+        "lightx2v": "Checked 2026-10-08 against LightX2V main 0c2edc12 (2026-10-05): LightX2V cannot serve this checkpoint under its trained contract (fastvideo_inference.json). V2 is trained for VIDEO_SPARSE_ATTN_H3 at 0.8 sparsity on 64-token tiles, and LightX2V has no VSA backend (its sparse attentions -- Sparge, SVG, radial, NBHD, Sol-Attn, sparse Sage/FA4 -- are other methods; dense attention would run a different model). Its H3 scheduler builds only a uniform shifted grid from infer_steps, so the explicit rungs [999, 874, ..., 125] cannot be given (an 8-step grid starts at 1000). LightX2V's own few-step H3 paths (configs/minimax_h3/dmd/: 4- and 8-step LoRAs on the base checkpoint, mostly FP8/INT8) are a different distillation, not this checkpoint, and are not substituted.",
+        "trtllm-visual": "trtllm-visual's tracked scope in this harness is image cases; H3 is a video+audio model.",
+        "diffusers": "MiniMax-H3 is integrated as Modular Diffusers blocks only (no DiffusionPipeline), and only via an unmerged PR (huggingface/diffusers#14355 -- pip install git+.../diffusers.git@refs/pull/14355/head). Not a servable baseline path today.",
+        "comfyui": "Comfy-Org/workflow_templates templates/video_fastvideo_fasth3_t2v.json exists (since 2026-09-22), but it runs int8 dense attention and VSA keeping 10% of tiles from step 0.2 -- a different numeric class and a different sparsity from the case's BF16 VSA at the trained 80% (64-token tiles). Re-checked 2026-10-22."
+      },
+      "measured_frameworks": [
+        "fastvideo",
+        "sglang",
+        "vllm-omni"
+      ],
+      "retired": {
+        "date": "2026-12-19",
+        "reason": "Retired on low community activity (~666 HF 30d downloads, ~5.9K all-time).",
+        "last_built_at": "c64cb3e"
+      }
     }
   ]
 }

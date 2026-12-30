@@ -1,0 +1,18 @@
+# 2026-12-19 round B300 follow-up A/B wave (p2) on 4x NVIDIA B300 (b300r1219).
+#   DBF_STATE_DIR=/scratch/r1219 PLAN=scripts/plan_b300_ab_20261219_p2.txt PLAN_TAG=ab1219p2 \
+#     bash scripts/run_plan_ab.sh
+
+# 1) Qwen-Image-2.1 2-GPU vLLM-Omni — test combining #12374 NCCL Ulysses + #10266 persistent-decode
+q2-v-nccl-r1 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl
+q2-v-ncclpd-r1 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl-pd
+q2-v-ncclpd-r2 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl-pd
+q2-v-nccl-r2 vllm-omni qwen_image_21_t2i_1024_2gpu single_e2e 0,1 cand-a2a-nccl
+
+# 2) Qwen-Image-2.1 1-GPU vLLM-Omni — full single_e2e+throughput refresh on promoted b300-cudnn-static-persistent-decode
+q1-v-promoted vllm-omni qwen_image_21_t2i_1024 single_e2e+throughput 0 -
+
+# 3) MiniMax-H3 2-GPU — mirrored round 2 confirmation (reversed from ab1219 round 1)
+h3-s-adaln-r2 sglang minimax_h3_t2va_5s single_e2e 0,1 cand-adaln-online
+h3-s-base-r2 sglang minimax_h3_t2va_5s single_e2e 0,1 b300-noexp
+h3-v-adaln-r2 vllm-omni minimax_h3_t2va_5s single_e2e 0,1 cand-adaln1024
+h3-v-base-r2 vllm-omni minimax_h3_t2va_5s single_e2e 0,1 b300-2gpu-usp2-static-a2a

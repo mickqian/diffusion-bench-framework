@@ -254,7 +254,7 @@
         "cand-w4a": {
           "description": "Wan2.2 spatial-shard VAE + device postprocess + preencode, static compile; candidate, never auto-selected.",
           "num_gpus": 4,
-          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute",
+          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine",
           "extra_env": {
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",
@@ -279,7 +279,7 @@
         "cand-w4a-cudnn": {
           "description": "Wan2.2 the same with cuDNN attention; candidate, never auto-selected.",
           "num_gpus": 4,
-          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-permute --diffusion-attention-backend CUDNN_ATTN",
+          "serve_args": "--tensor-parallel-size 1 --ring 1 --init-timeout 3600 --stage-init-timeout 3600 --revision 5be7df9619b54f4e2667b2755bc6a756675b5cd7 --num-gpus 4 --cfg-parallel-size 2 --usp 2 --vae-patch-parallel-size 4 --vae-parallel-mode spatial_shard_width --no-diffusion-compile-dynamic --video-output-transport {\"enable_device_postprocess\":true} --ulysses-a2a-backend copy_engine --diffusion-attention-backend CUDNN_ATTN",
           "extra_env": {
             "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
             "OMNI_DIFFUSION_PROMPT_EMBED_CACHE": "0",

@@ -93,6 +93,13 @@ rejects an unknown key, an invalid status, and a non-`supported` verdict with no
 `reason`. Origin: LTX-2.3 two-stage marked lightx2v `failed` for an 80GB OOM, and
 the global status then skipped the cell on a 179GB-per-GPU B200 too.
 
+## Matrix admission and retirement policy (2026-12-19)
+
+To keep the cross-framework matrix focused on high-impact models instead of growing unboundedly:
+
+- **Admission**: a model enters the standard matrix when it has strong recent community adoption (high 30-day Hugging Face downloads / trending score, or coverage in public serving leaderboards such as InferenceX VideoGenX) **and** lossless serving paths on at least **two** in-scope frameworks (at least one major serving competitor such as `vllm-omni`, `trtllm-visual`, `lightx2v`, or `fastvideo`, not `comfyui` alone). Prefer one representative workload per model family unless a second slot tests a distinct capability (e.g. T2I vs edit, 2-GPU vs 4-GPU scaling, or Ref2VA).
+- **Retirement**: cases whose community activity drops sharply relative to the matrix, whose competitor coverage remains single-framework, or whose workload duplicates another slot of the same model are moved to `retired_cases.json` so previously published rounds keep their historical rows on the dashboard.
+
 ## Command-profile rule
 
 A profile's `serve_args` must be a **specific command validated on the target
